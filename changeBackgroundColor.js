@@ -5,7 +5,6 @@
 // @description  Change background color of voz.vn
 // @author       altsun
 // @match        https://*voz.vn/*
-// @require      https://raw.githubusercontent.com/altsun/voz-scripts/main/changeBackgroundColor.js
 // @grant        none
 // ==/UserScript==
 
