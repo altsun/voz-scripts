@@ -1,0 +1,104 @@
+// ==UserScript==
+// @name         Show User Info for voz
+// @namespace    http://tampermonkey.net/
+// @version      0.2
+// @description  Show information of users on voz.vn
+// @author       altsun
+// @match        https://*voz.vn/t/*
+// @grant        GM_setValue
+// @grant        GM_getValue
+// @run-at       document-start
+// ==/UserScript==
+
+document.addEventListener('DOMContentLoaded', function () {
+    'use strict';
+
+    let cachedReactionScores = GM_getValue("cachedReactionScores", {});
+    let dataVersion = 1;
+    if (GM_getValue("dataVersion", 0) < dataVersion) {
+        cachedReactionScores = {};
+        GM_setValue("dataVersion", dataVersion);
+    }
+
+    /**
+     * Retrieves the reaction score for a given user and displays it if available.
+     *
+     * @param {string} userId - The ID of the user for whom to retrieve the reaction score.
+     * @return {void} This function does not return a value.
+     */
+    function getReactionScore(userId) {
+        if (cachedReactionScores.hasOwnProperty(userId)) {
+            showReactionScore(userId);
+            return;
+        }
+
+        const token = document.getElementsByName("_xfToken")[0].value;
+        const username = document.querySelector(".message-userDetails a.username[data-user-id='" + userId + "']").innerText;
+        const requestUri = document.location.pathname;
+        const queryUrl = `https://voz.vn/u/${username}.${userId}/?tooltip=true&_xfRequestUri=${requestUri}&_xfWithData=1&_xfToken=${token}&_xfResponseType=json`;
+
+        const httpRequest = new XMLHttpRequest();
+        httpRequest.onreadystatechange = function() {
+            if (httpRequest.readyState !== XMLHttpRequest.DONE || httpRequest.status !== 200) {
+                return;
+            }
+
+            const matches = JSON.parse(httpRequest.responseText).html.content.match(/<dt>Reaction score<\/dt>\n\t\t<dd>\n\t\t\t(.*?)\n\t\t<\/dd>/);
+            const reactionScore = matches[1];
+            console.log(reactionScore); // TO REMOVE
+            cachedReactionScores[userId] = reactionScore;
+            showReactionScore(userId);
+        }
+
+        httpRequest.open("GET", queryUrl);
+        httpRequest.send();
+    }
+
+    let done = [];
+
+    /**
+     * Function to show the reaction score for a specific user.
+     *
+     * @param {string} userId - The ID of the user to show the reaction score for.
+     * @return {void} This function does not return a value.
+     */
+    function showReactionScore(userId) {
+        if (done.includes(userId)) {
+            return;
+        }
+
+        const elements = document.querySelectorAll(".message-userDetails a.username[data-user-id='" + userId + "']");
+        elements.forEach(element => {
+            const reactionScore = cachedReactionScores[userId] || 'N/A';
+            const scoreEl = `<h5 class="message-userTitle reaction-score" dir="auto" itemprop="reaction-score">Reaction score: ${reactionScore}</h5>`;
+            const parent = element.parentElement.parentElement;
+        });
+
+        done.push(userId);
+    }
+
+    window.addEventListener("beforeunload", function() {
+        GM_setValue("cachedReactionScores", cachedReactionScores);
+    });
+
+    /**
+     * Observe users and perform actions based on their entries.
+     *
+     * @param {Array} entries - The list of entries to observe
+     * @param {IntersectionObserver} observer - The observer to track user entries
+     */
+    function observeUsers(entries, observer) {
+        entries.forEach(entry => {
+            let userId = entry.target.getAttribute("data-user-id");
+            if (cachedReactionScores.hasOwnProperty(userId)) {
+                observer.unobserve(entry.target);
+            }
+            getReactionScore(userId);
+        });
+    }
+    
+    const observer = new IntersectionObserver(observeUsers);
+
+    const userElements = document.querySelectorAll(".message-userDetails a.username");
+    userElements.forEach(element => observer.observe(element));
+});
