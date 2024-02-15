@@ -1,5 +1,5 @@
 // ==UserScript==
-// @name         Show User Info for voz
+// @name         Show Users Info for voz
 // @namespace    http://tampermonkey.net/
 // @version      0.2
 // @description  Show information of users on voz.vn
