@@ -1,7 +1,7 @@
 // ==UserScript==
 // @name         Show Users Info for voz
 // @namespace    http://tampermonkey.net/
-// @version      0.2
+// @version      0.3
 // @description  Show information of users on voz.vn
 // @author       altsun
 // @match        https://*voz.vn/t/*
