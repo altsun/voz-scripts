@@ -10,7 +10,7 @@
 // @run-at       document-start
 // ==/UserScript==
 
-REACTION_SCORE_CACHE_TTL = 86400000; // 1 day in milliseconds
+const REACTION_SCORE_CACHE_TTL = 86400000; // 1 day in milliseconds
 
 document.addEventListener('DOMContentLoaded', function () {
     'use strict';
