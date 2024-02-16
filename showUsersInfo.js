@@ -1,7 +1,7 @@
 // ==UserScript==
 // @name         Show Users Info for voz
 // @namespace    http://tampermonkey.net/
-// @version      0.3
+// @version      0.4
 // @description  Show information of users on voz.vn
 // @author       altsun
 // @match        https://*voz.vn/t/*
@@ -10,11 +10,13 @@
 // @run-at       document-start
 // ==/UserScript==
 
+REACTION_SCORE_CACHE_TTL = 86400000; // 1 day in milliseconds
+
 document.addEventListener('DOMContentLoaded', function () {
     'use strict';
 
     let cachedReactionScores = GM_getValue("cachedReactionScores", {});
-    let dataVersion = 1;
+    const dataVersion = 1;
     if (GM_getValue("dataVersion", 0) < dataVersion) {
         cachedReactionScores = {};
         GM_setValue("dataVersion", dataVersion);
@@ -28,8 +30,13 @@ document.addEventListener('DOMContentLoaded', function () {
      */
     function getReactionScore(userId) {
         if (cachedReactionScores.hasOwnProperty(userId)) {
-            showReactionScore(userId);
-            return;
+            const item = cachedReactionScores[userId];
+            if (item.expiredAt && item.expiredAt < Date.now()) {
+                delete cachedReactionScores[userId];
+            } else {
+                showReactionScore(userId);
+                return;
+            }
         }
 
         const token = document.getElementsByName("_xfToken")[0].value;
@@ -45,7 +52,10 @@ document.addEventListener('DOMContentLoaded', function () {
 
             const matches = JSON.parse(httpRequest.responseText).html.content.match(/<dt>Reaction score<\/dt>\n\t\t<dd>\n\t\t\t(.*?)\n\t\t<\/dd>/);
             const reactionScore = matches[1];
-            cachedReactionScores[userId] = reactionScore;
+            cachedReactionScores[userId] = {
+                score: reactionScore,
+                expiredAt: Date.now() + REACTION_SCORE_CACHE_TTL
+            };
             showReactionScore(userId);
         }
 
@@ -68,7 +78,7 @@ document.addEventListener('DOMContentLoaded', function () {
 
         const userElements = document.querySelectorAll(".message-userDetails a.username[data-user-id='" + userId + "']");
         userElements.forEach(userElement => {
-            const reactionScore = cachedReactionScores[userId] || 'N/A';
+            const reactionScore = cachedReactionScores[userId].score || 'N/A';
             const scoreElement = `<h5 class="message-userTitle reaction-score" dir="auto" itemprop="reaction-score">Score: ${reactionScore}</h5>`;
             const messageUserDetailsElement = userElement.parentElement.parentElement;
             messageUserDetailsElement.insertAdjacentHTML('beforeend', scoreElement);
