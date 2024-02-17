@@ -1,7 +1,7 @@
 // ==UserScript==
 // @name         Show Users Info for voz
 // @namespace    http://tampermonkey.net/
-// @version      0.5.5
+// @version      0.5.6
 // @description  Show information of users on voz.vn
 // @author       altsun
 // @match        https://*voz.vn/t/*
@@ -27,6 +27,8 @@ document.addEventListener('DOMContentLoaded', function () {
         console.log(`Current data version set to ${dataVersion}.`);
     }
 
+    let shownUserIds = []; // List of user IDs that have already been shown
+
     /**
      * Retrieves the reaction score for a given user and displays it if available.
      *
@@ -34,6 +36,11 @@ document.addEventListener('DOMContentLoaded', function () {
      * @return {void} This function does not return a value.
      */
     function getReactionScore(userId) {
+        if (shownUserIds.includes(userId)) {
+            console.log(`Reaction score for user ${userId} already displayed. Skipping.`);
+            return;
+        }
+
         if (cachedReactionScores.hasOwnProperty(userId)) {
             const item = cachedReactionScores[userId];
             if (item.expiredAt && item.expiredAt < Date.now()) {
@@ -43,6 +50,7 @@ document.addEventListener('DOMContentLoaded', function () {
                 console.log(`Using cached reaction score for user ${userId}.`);
                 console.log(`Cached reaction score for user ${userId}: ${JSON.stringify(item)}.`);
                 showReactionScore(userId);
+                shownUserIds.push(userId);
                 return;
             }
         }
@@ -69,13 +77,12 @@ document.addEventListener('DOMContentLoaded', function () {
             };
             console.log(`Cached reaction score for user ${userId}: ${JSON.stringify(cachedReactionScores[userId])}`);
             showReactionScore(userId);
+            shownUserIds.push(userId);
         }
 
         httpRequest.open("GET", queryUrl);
         httpRequest.send();
     }
-
-    let done = [];
 
     /**
      * Function to show the reaction score for a specific user.
@@ -84,11 +91,6 @@ document.addEventListener('DOMContentLoaded', function () {
      * @return {void} This function does not return a value.
      */
     function showReactionScore(userId) {
-        if (done.includes(userId)) {
-            console.log(`Reaction score for user ${userId} already displayed. Skipping.`);
-            return;
-        }
-
         const userElements = document.querySelectorAll(".message-userDetails a.username[data-user-id='" + userId + "']");
         userElements.forEach(userElement => {
             const reactionScore = cachedReactionScores[userId].score || 'N/A';
@@ -96,9 +98,7 @@ document.addEventListener('DOMContentLoaded', function () {
             const messageUserDetailsElement = userElement.parentElement.parentElement;
             messageUserDetailsElement.insertAdjacentHTML('beforeend', scoreElement);
         });
-
         console.log(`Reaction score for user ${userId} displayed successfully.`);
-        done.push(userId);
     }
 
     window.addEventListener("beforeunload", function() {
