@@ -1,7 +1,7 @@
 // ==UserScript==
 // @name         Show Users Info for voz
 // @namespace    http://tampermonkey.net/
-// @version      0.4
+// @version      0.4.1
 // @description  Show information of users on voz.vn
 // @author       altsun
 // @match        https://*voz.vn/t/*
@@ -33,7 +33,9 @@ document.addEventListener('DOMContentLoaded', function () {
             const item = cachedReactionScores[userId];
             if (item.expiredAt && item.expiredAt < Date.now()) {
                 delete cachedReactionScores[userId];
+                console.log(`Cached reaction score for user ${userId} has expired. Removed from cache.`);
             } else {
+                console.log(`Using cached reaction score for user ${userId}.`);
                 showReactionScore(userId);
                 return;
             }
@@ -44,9 +46,11 @@ document.addEventListener('DOMContentLoaded', function () {
         const requestUri = document.location.pathname;
         const queryUrl = `https://voz.vn/u/${username}.${userId}/?tooltip=true&_xfRequestUri=${requestUri}&_xfWithData=1&_xfToken=${token}&_xfResponseType=json`;
 
+        console.log(`Fetching reaction score for user ${userId} from server.`);
         const httpRequest = new XMLHttpRequest();
         httpRequest.onreadystatechange = function() {
             if (httpRequest.readyState !== XMLHttpRequest.DONE || httpRequest.status !== 200) {
+                console.error(`Failed to fetch reaction score for user ${userId}.`);
                 return;
             }
 
@@ -56,6 +60,7 @@ document.addEventListener('DOMContentLoaded', function () {
                 score: reactionScore,
                 expiredAt: Date.now() + REACTION_SCORE_CACHE_TTL
             };
+            console.log(`Reaction score for user ${userId}: ${reactionScore}`);
             showReactionScore(userId);
         }
 
@@ -84,11 +89,13 @@ document.addEventListener('DOMContentLoaded', function () {
             messageUserDetailsElement.insertAdjacentHTML('beforeend', scoreElement);
         });
 
+        console.log(`Reaction score for user ${userId} displayed successfully.`);
         done.push(userId);
     }
 
     window.addEventListener("beforeunload", function() {
         GM_setValue("cachedReactionScores", cachedReactionScores);
+        console.log(`Cached reaction scores saved to storage.`);
     });
 
     /**
@@ -110,5 +117,8 @@ document.addEventListener('DOMContentLoaded', function () {
     const observer = new IntersectionObserver(observeUsers);
 
     const userElements = document.querySelectorAll(".message-userDetails a.username");
-    userElements.forEach(element => observer.observe(element));
+    userElements.forEach(element => {
+        observer.observe(element);
+        console.log(`Observing user with ID ${element.getAttribute("data-user-id")}.`);
+    });
 });
