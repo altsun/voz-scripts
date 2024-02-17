@@ -1,7 +1,7 @@
 // ==UserScript==
 // @name         Show Users Info for voz
 // @namespace    http://tampermonkey.net/
-// @version      0.5.0
+// @version      0.5.3
 // @description  Show information of users on voz.vn
 // @author       altsun
 // @match        https://*voz.vn/t/*
@@ -35,7 +35,8 @@ document.addEventListener('DOMContentLoaded', function () {
                 delete cachedReactionScores[userId];
                 console.log(`Cached reaction score for user ${userId} has expired. Removed from cache.`);
             } else {
-                console.log(`Using cached reaction score for user ${userId}. Cached reaction score for user ${userId}: ${item.score}`);
+                console.log(`Using cached reaction score for user ${userId}.`);
+                console.log(`Cached reaction score for user ${userId}: ${JSON.stringify(item)}.`);
                 showReactionScore(userId);
                 return;
             }
@@ -54,13 +55,15 @@ document.addEventListener('DOMContentLoaded', function () {
                 return;
             }
 
+            console.log(`Reaction score for user ${userId} fetched successfully.`);
             const matches = JSON.parse(httpRequest.responseText).html.content.match(/<dt>Reaction score<\/dt>\n\t\t<dd>\n\t\t\t(.*?)\n\t\t<\/dd>/);
             const reactionScore = matches[1];
+            console.log(`Reaction score for user ${userId}: ${reactionScore}`);
             cachedReactionScores[userId] = {
                 score: reactionScore,
                 expiredAt: Date.now() + REACTION_SCORE_CACHE_TTL
             };
-            console.log(`Reaction score for user ${userId}: ${reactionScore}`);
+            console.log(`Cached reaction score for user ${userId}: ${JSON.stringify(cachedReactionScores[userId])}`);
             showReactionScore(userId);
         }
 
@@ -78,6 +81,7 @@ document.addEventListener('DOMContentLoaded', function () {
      */
     function showReactionScore(userId) {
         if (done.includes(userId)) {
+            console.log(`Reaction score for user ${userId} already displayed. Skipping.`);
             return;
         }
 
