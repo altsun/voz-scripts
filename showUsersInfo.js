@@ -1,7 +1,7 @@
 // ==UserScript==
 // @name         Show Users Info for voz
 // @namespace    http://tampermonkey.net/
-// @version      0.5.4
+// @version      0.5.5
 // @description  Show information of users on voz.vn
 // @author       altsun
 // @match        https://*voz.vn/t/*
@@ -17,9 +17,14 @@ document.addEventListener('DOMContentLoaded', function () {
 
     let cachedReactionScores = GM_getValue("cachedReactionScores", {});
     const dataVersion = 2;
-    if (GM_getValue("dataVersion", 0) < dataVersion) {
+    console.log(`Data version: ${dataVersion}`);
+    const currentDataVersion = GM_getValue("dataVersion", 0);
+    console.log(`Current data version: ${currentDataVersion}`);
+    if (currentDataVersion < dataVersion) {
+        console.log(`Data version ${dataVersion} is newer than current data version ${currentDataVersion}. Resetting cached reaction scores.`);
         cachedReactionScores = {};
         GM_setValue("dataVersion", dataVersion);
+        console.log(`Current data version set to ${dataVersion}.`);
     }
 
     /**
