@@ -1,7 +1,7 @@
 // ==UserScript==
 // @name         Show Users Info for voz
 // @namespace    http://tampermonkey.net/
-// @version      0.5.12
+// @version      0.5.13
 // @description  Show information of users on voz.vn
 // @author       altsun
 // @match        https://*voz.vn/t/*
@@ -129,10 +129,11 @@ document.addEventListener('DOMContentLoaded', async function() {
             const userId = entry.target.getAttribute("data-user-id");
             console.log(`Observing user with ID ${userId}.`);
             if (shownUserIds.includes(userId)) {
+                console.log(`User with ID ${userId} already observed. Unobserving.`);
                 observer.unobserve(entry.target);
-                console.log(`User with ID ${userId} already observed. Skipping.`);
+            } else {
+                getAndShowReactionScore(userId);
             }
-            getAndShowReactionScore(userId);
         });
     }
     
