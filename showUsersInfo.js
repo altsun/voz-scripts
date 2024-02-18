@@ -1,7 +1,7 @@
 // ==UserScript==
 // @name         Show Users Info for voz
 // @namespace    http://tampermonkey.net/
-// @version      0.5.11
+// @version      0.5.12
 // @description  Show information of users on voz.vn
 // @author       altsun
 // @match        https://*voz.vn/t/*
@@ -37,6 +37,8 @@ document.addEventListener('DOMContentLoaded', async function() {
      * @return {void} This function does not return a value.
      */
     async function getAndShowReactionScore(userId) {
+        console.log(`Getting reaction score for user ${userId}.`);
+
         if (shownUserIds.includes(userId)) {
             console.log(`Reaction score for user ${userId} already displayed. Skipping.`);
             return;
