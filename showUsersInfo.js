@@ -1,7 +1,7 @@
 // ==UserScript==
 // @name         Show Users Info for voz
 // @namespace    http://tampermonkey.net/
-// @version      0.5.13
+// @version      0.5.14
 // @description  Show information of users on voz.vn
 // @author       altsun
 // @match        https://*voz.vn/t/*
@@ -26,15 +26,14 @@ if (currentDataVersion < dataVersion) {
 
 let shownUserIds = []; // List of user IDs that reaction scores have been shown for.
 
-
 document.addEventListener('DOMContentLoaded', async function() {
     'use strict';
 
     /**
-     * Retrieves the reaction score for a given user and displays it if available.
+     * Function to asynchronously get and show the reaction score for a user.
      *
-     * @param {string} userId - The ID of the user for whom to retrieve the reaction score.
-     * @return {void} This function does not return a value.
+     * @param {type} userId - The ID of the user for whom to get and show the reaction score
+     * @return {type} undefined - No explicit return value, but may show the reaction score or handle errors
      */
     async function getAndShowReactionScore(userId) {
         console.log(`Getting reaction score for user ${userId}.`);
@@ -57,18 +56,28 @@ document.addEventListener('DOMContentLoaded', async function() {
                 return;
             }
         }
-        
-        const reactionScore = await fetchReactionScore(userId);
-        console.log(`Reaction score for user ${userId}: ${reactionScore}`);
-        cachedReactionScores[userId] = {
-            score: reactionScore,
-            expiredAt: Date.now() + REACTION_SCORE_CACHE_TTL
-        };
-        console.log(`Cached reaction score for user ${userId}: ${JSON.stringify(cachedReactionScores[userId])}`);
-        showReactionScore(userId);
-        shownUserIds.push(userId);
+
+        try {
+            const reactionScore = await fetchReactionScore(userId);
+            console.log(`Reaction score for user ${userId}: ${reactionScore}`);
+            cachedReactionScores[userId] = {
+                score: reactionScore,
+                expiredAt: Date.now() + REACTION_SCORE_CACHE_TTL
+            };
+            console.log(`Cached reaction score for user ${userId}: ${JSON.stringify(cachedReactionScores[userId])}`);
+            showReactionScore(userId);
+            shownUserIds.push(userId);
+        } catch (error) {
+            console.error(error.message);
+        }
     }
 
+    /**
+     * Fetches the reaction score for a user.
+     *
+     * @param {string} userId - The ID of the user
+     * @return {Promise<string>} The reaction score of the user
+     */
     async function fetchReactionScore(userId) {
         console.log(`Fetching reaction score for user ${userId}.`);
 
