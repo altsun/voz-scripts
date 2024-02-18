@@ -1,7 +1,7 @@
 // ==UserScript==
 // @name         Show Users Info for voz
 // @namespace    http://tampermonkey.net/
-// @version      0.5.18
+// @version      0.5.19
 // @description  Show information of users on voz.vn
 // @author       altsun
 // @match        https://*voz.vn/t/*
@@ -45,11 +45,7 @@ document.addEventListener('DOMContentLoaded', async function() {
 
         if (cachedReactionScores.has(userId)) {
             const cachedData = cachedReactionScores.get(userId);
-            if (cachedData.expiredAt && cachedData.expiredAt < Date.now()) {
-                console.log(`Cached reaction score for user ${userId} has expired. Removing from cache.`);
-                cachedReactionScores.delete(userId);
-            } else if (!cachedData.hasOwnProperty('score')) {
-                console.log(`Cached reaction score for user ${userId} is incomplete. Removing from cache.`);
+            if (!isValidCachedData(cachedData, userId)) {
                 cachedReactionScores.delete(userId);
             } else {
                 console.log(`Using cached reaction score for user ${userId}.`);
@@ -127,6 +123,24 @@ document.addEventListener('DOMContentLoaded', async function() {
             messageUserDetailsElement.insertAdjacentHTML('beforeend', scoreElement);
         });
         console.log(`Reaction score for user ${userId} displayed successfully.`);
+    }
+
+    /**
+     * Check if the cached data for a user is valid.
+     *
+     * @param {object} cachedData - the cached data to be checked
+     * @param {string} userId - the ID of the user
+     * @return {boolean} whether the cached data is valid or not
+     */
+    function isValidCachedData(cachedData, userId) {
+        if (cachedData.expiredAt && cachedData.expiredAt < Date.now()) {
+            console.log(`Cached reaction score for user ${userId} has expired. Removing from cache.`);
+            return false;
+        } else if (!cachedData.hasOwnProperty('score')) {
+            console.log(`Cached reaction score for user ${userId} is incomplete. Removing from cache.`);
+            return false;
+        }
+        return true;
     }
 
     window.addEventListener("beforeunload", function() {
