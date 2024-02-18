@@ -1,7 +1,7 @@
 // ==UserScript==
 // @name         Show Users Info for voz
 // @namespace    http://tampermonkey.net/
-// @version      0.5.15
+// @version      0.5.16
 // @description  Show information of users on voz.vn
 // @author       altsun
 // @match        https://*voz.vn/t/*
@@ -46,15 +46,17 @@ document.addEventListener('DOMContentLoaded', async function() {
         if (cachedReactionScores.hasOwnProperty(userId)) {
             const item = cachedReactionScores[userId];
             if (item.expiredAt && item.expiredAt < Date.now()) {
+                console.log(`Cached reaction score for user ${userId} has expired. Removing from cache.`);
                 delete cachedReactionScores[userId];
-                console.log(`Cached reaction score for user ${userId} has expired. Removed from cache.`);
-            } else {
-                console.log(`Using cached reaction score for user ${userId}.`);
-                console.log(`Cached reaction score for user ${userId}: ${JSON.stringify(item)}.`);
-                showReactionScore(userId);
-                shownUserIds.push(userId);
-                return;
+            } else if (!item.hasOwnProperty('score')) {
+                console.log(`Cached reaction score for user ${userId} is incomplete. Removing from cache.`);
+                delete cachedReactionScores[userId];
             }
+            console.log(`Using cached reaction score for user ${userId}.`);
+            console.log(`Cached reaction score for user ${userId}: ${JSON.stringify(item)}.`);
+            showReactionScore(userId);
+            shownUserIds.push(userId);
+            return;
         }
 
         try {
