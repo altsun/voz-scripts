@@ -1,7 +1,7 @@
 // ==UserScript==
 // @name         Show Users Info for voz
 // @namespace    http://tampermonkey.net/
-// @version      0.5.23
+// @version      0.5.24
 // @description  Show information of users on voz.vn
 // @author       altsun
 // @match        https://*voz.vn/t/*
@@ -116,7 +116,7 @@ document.addEventListener('DOMContentLoaded', async function() {
      * @return {void} This function does not return a value.
      */
     function showReactionScore(userId) {
-        const reactionScore = cachedReactionScores.get(userId).score || 'N/A';
+        const reactionScore = cachedReactionScores.get(userId).score || "N/A";
         const userElements = document.querySelectorAll(".message-userDetails a.username[data-user-id='" + userId + "']");
         const scoreElement = `<h5 class="message-userTitle reaction-score" dir="auto" itemprop="reaction-score">Score: ${reactionScore}</h5>`;
         
@@ -160,7 +160,11 @@ document.addEventListener('DOMContentLoaded', async function() {
                 console.log(`User with ID ${userId} already observed. Unobserving.`);
                 observer.unobserve(entry.target);
             } else {
+                const startTime = performance.now();
                 getAndShowReactionScore(userId);
+                const endTime = performance.now();
+                const elapsedTime = (endTime - startTime).toFixed(2);
+                console.log(`Time taken for user ${userId}: ${elapsedTime} ms.`);
             }
         });
     }
