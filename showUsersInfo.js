@@ -1,7 +1,7 @@
 // ==UserScript==
 // @name         Show Users Info for voz
 // @namespace    http://tampermonkey.net/
-// @version      0.6.0
+// @version      0.6.1
 // @description  Show information of users on voz.vn
 // @author       altsun
 // @match        https://*voz.vn/t/*
@@ -30,7 +30,7 @@ if (IS_CACHE_ENABLED) {
     }
 }
 
-let shownUserIds = new Set(); // Set of user IDs that have already been shown
+const shownUserIds = new Set(); // Set of user IDs that have already been shown
 
 document.addEventListener('DOMContentLoaded', async function() {
     'use strict';
@@ -58,7 +58,6 @@ document.addEventListener('DOMContentLoaded', async function() {
                 console.log(`Using cached reaction score for user ${userId}.`);
                 console.log(`Cached reaction score for user ${userId}: ${JSON.stringify(cachedData)}.`);
                 showReactionScore(userId, cachedReactionScores.get(userId).score);
-                shownUserIds.add(userId);
                 return;
             }
         }
@@ -74,7 +73,6 @@ document.addEventListener('DOMContentLoaded', async function() {
                 console.log(`Cached reaction score for user ${userId}: ${JSON.stringify(cachedReactionScores.get(userId))}.`);
             }
             showReactionScore(userId, reactionScore);
-            shownUserIds.add(userId);
         } catch (error) {
             console.error(error.message);
         }
@@ -163,6 +161,7 @@ document.addEventListener('DOMContentLoaded', async function() {
      */
     async function observeUsers(entries, observer) {
         const totalStartTime = performance.now();
+        const promises = [];
         for (const entry of entries) {
             const userId = entry.target.getAttribute("data-user-id");
             console.log(`Observing user with ID ${userId}.`);
@@ -171,12 +170,18 @@ document.addEventListener('DOMContentLoaded', async function() {
                 observer.unobserve(entry.target);
             } else {
                 const startTime = performance.now();
-                await getAndShowReactionScore(userId);
-                const endTime = performance.now();
-                const elapsedTime = (endTime - startTime).toFixed(2);
-                console.log(`Time taken for user ${userId}: ${elapsedTime} ms.`);
+                const promise = getAndShowReactionScore(userId).then(() => {
+                    shownUserIds.add(userId);
+                    const endTime = performance.now();
+                    const elapsedTime = (endTime - startTime).toFixed(2);
+                    console.log(`Time taken for user ${userId}: ${elapsedTime} ms.`);
+                }).catch(error => {
+                    console.error(error.message);
+                })
+                promises.push(promise);
             }
         }
+        await Promise.all(promises);
         const totalEndTime = performance.now();
         const totalElapsedTime = (totalEndTime - totalStartTime).toFixed(2);
         console.log(`Total time taken for all users: ${totalElapsedTime} ms.`);
