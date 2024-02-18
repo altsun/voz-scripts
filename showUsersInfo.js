@@ -44,16 +44,16 @@ document.addEventListener('DOMContentLoaded', async function() {
         }
 
         if (cachedReactionScores.hasOwnProperty(userId)) {
-            const item = cachedReactionScores[userId];
-            if (item.expiredAt && item.expiredAt < Date.now()) {
+            const cachedData = cachedReactionScores[userId];
+            if (cachedData.expiredAt && cachedData.expiredAt < Date.now()) {
                 console.log(`Cached reaction score for user ${userId} has expired. Removing from cache.`);
                 delete cachedReactionScores[userId];
-            } else if (!item.hasOwnProperty('score')) {
+            } else if (!cachedData.hasOwnProperty('score')) {
                 console.log(`Cached reaction score for user ${userId} is incomplete. Removing from cache.`);
                 delete cachedReactionScores[userId];
             }
             console.log(`Using cached reaction score for user ${userId}.`);
-            console.log(`Cached reaction score for user ${userId}: ${JSON.stringify(item)}.`);
+            console.log(`Cached reaction score for user ${userId}: ${JSON.stringify(cachedData)}.`);
             showReactionScore(userId);
             shownUserIds.push(userId);
             return;
