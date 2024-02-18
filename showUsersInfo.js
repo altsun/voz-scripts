@@ -1,7 +1,7 @@
 // ==UserScript==
 // @name         Show Users Info for voz
 // @namespace    http://tampermonkey.net/
-// @version      0.5.14
+// @version      0.5.15
 // @description  Show information of users on voz.vn
 // @author       altsun
 // @match        https://*voz.vn/t/*
@@ -92,7 +92,11 @@ document.addEventListener('DOMContentLoaded', async function() {
 
         return new Promise((resolve, reject) => {
             httpRequest.onreadystatechange = function() {
-                if (httpRequest.readyState !== XMLHttpRequest.DONE || httpRequest.status !== 200) {
+                if (httpRequest.readyState !== XMLHttpRequest.DONE) {
+                    return;
+                }
+
+                if (httpRequest.status !== 200) {
                     reject(new Error(`Failed to fetch reaction score for user ${userId}.`));
                     return;
                 }
@@ -102,7 +106,7 @@ document.addEventListener('DOMContentLoaded', async function() {
                 const reactionScore = matches[1];
                 resolve(reactionScore);
             }
-        })
+        });
     }
 
     /**
