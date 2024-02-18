@@ -36,10 +36,10 @@ document.addEventListener('DOMContentLoaded', async function() {
     'use strict';
 
     /**
-     * Function to asynchronously get and show the reaction score for a user.
+     * Process reaction score for a user.
      *
-     * @param {type} userId - The ID of the user for whom to get and show the reaction score
-     * @return {type} undefined - No explicit return value, but may show the reaction score or handle errors
+     * @param {number} userId - The ID of the user
+     * @return {void}
      */
     async function processReactionScore(userId) {
         console.log(`Processing reaction score for user ${userId}.`);
@@ -79,10 +79,10 @@ document.addEventListener('DOMContentLoaded', async function() {
     }
 
     /**
-     * Fetches the reaction score for a user.
+     * Asynchronously fetches the reaction score for a given user.
      *
-     * @param {string} userId - The ID of the user
-     * @return {Promise<string>} The reaction score of the user
+     * @param {string} userId - The ID of the user to fetch the reaction score for.
+     * @return {Promise<string>} A promise that resolves with the reaction score of the user.
      */
     async function fetchReactionScore(userId) {
         console.log(`Fetching reaction score for user ${userId}.`);
@@ -116,10 +116,11 @@ document.addEventListener('DOMContentLoaded', async function() {
     }
 
     /**
-     * Function to show the reaction score for a specific user.
+     * Function to display reaction score for a specific user.
      *
-     * @param {string} userId - The ID of the user to show the reaction score for.
-     * @return {void} This function does not return a value.
+     * @param {string} userId - the id of the user
+     * @param {number} reactionScore - the reaction score to display
+     * @return {void} 
      */
     function showReactionScore(userId, reactionScore) {
         const userElements = document.querySelectorAll(".message-userDetails a.username[data-user-id='" + userId + "']");
