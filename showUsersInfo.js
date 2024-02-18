@@ -1,7 +1,7 @@
 // ==UserScript==
 // @name         Show Users Info for voz
 // @namespace    http://tampermonkey.net/
-// @version      0.6.1
+// @version      0.6.2
 // @description  Show information of users on voz.vn
 // @author       altsun
 // @match        https://*voz.vn/t/*
@@ -153,6 +153,8 @@ document.addEventListener('DOMContentLoaded', async function() {
         });
     }
 
+    let totalObservedElapsedTime = 0;
+
     /**
      * Observe users and perform actions based on their entries.
      *
@@ -160,9 +162,14 @@ document.addEventListener('DOMContentLoaded', async function() {
      * @param {IntersectionObserver} observer - The observer to track user entries
      */
     async function observeUsers(entries, observer) {
-        const totalStartTime = performance.now();
+        const observedStartTime = performance.now();
         const promises = [];
         for (const entry of entries) {
+            // Ignore if entry is not intersecting
+            if (!entry.isIntersecting) {
+                continue;
+            }
+
             const userId = entry.target.getAttribute("data-user-id");
             console.log(`Observing user with ID ${userId}.`);
             if (shownUserIds.has(userId)) {
@@ -173,8 +180,8 @@ document.addEventListener('DOMContentLoaded', async function() {
                 const promise = getAndShowReactionScore(userId).then(() => {
                     shownUserIds.add(userId);
                     const endTime = performance.now();
-                    const elapsedTime = (endTime - startTime).toFixed(2);
-                    console.log(`Time taken for user ${userId}: ${elapsedTime} ms.`);
+                    const elapsedTime = endTime - startTime;
+                    console.log(`Time taken for user ${userId}: ${elapsedTime.toFixed(2)} ms.`);
                 }).catch(error => {
                     console.error(error.message);
                 })
@@ -182,9 +189,10 @@ document.addEventListener('DOMContentLoaded', async function() {
             }
         }
         await Promise.all(promises);
-        const totalEndTime = performance.now();
-        const totalElapsedTime = (totalEndTime - totalStartTime).toFixed(2);
-        console.log(`Total time taken for all users: ${totalElapsedTime} ms.`);
+        const observedEndTime  = performance.now();
+        const observedElapsedTime = observedEndTime - observedStartTime;
+        totalObservedElapsedTime += observedElapsedTime;
+        console.log(`Total observed time until now: ${totalObservedElapsedTime.toFixed(2)} ms.`);
     }
     
     const observer = new IntersectionObserver(observeUsers);
