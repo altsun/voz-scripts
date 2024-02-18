@@ -1,7 +1,7 @@
 // ==UserScript==
 // @name         Show Users Info for voz
 // @namespace    http://tampermonkey.net/
-// @version      0.5.17
+// @version      0.5.18
 // @description  Show information of users on voz.vn
 // @author       altsun
 // @match        https://*voz.vn/t/*
@@ -12,19 +12,19 @@
 
 const REACTION_SCORE_CACHE_TTL = 86400000; // 1 day in milliseconds
 
-let cachedReactionScores = GM_getValue("cachedReactionScores", {});
+let cachedReactionScores = new Map(GM_getValue("cachedReactionScores", {}));
 const dataVersion = 2;
 console.log(`Data version: ${dataVersion}`);
 const currentDataVersion = GM_getValue("dataVersion", 0);
 console.log(`Current data version: ${currentDataVersion}`);
 if (currentDataVersion < dataVersion) {
     console.log(`Data version ${dataVersion} is newer than current data version ${currentDataVersion}. Resetting cached reaction scores.`);
-    cachedReactionScores = {};
+    cachedReactionScores = new Map();
     GM_setValue("dataVersion", dataVersion);
     console.log(`Current data version set to ${dataVersion}.`);
 }
 
-let shownUserIds = []; // List of user IDs that reaction scores have been shown for.
+let shownUserIds = new Set(); // Set of user IDs that have already been shown
 
 document.addEventListener('DOMContentLoaded', async function() {
     'use strict';
@@ -38,24 +38,24 @@ document.addEventListener('DOMContentLoaded', async function() {
     async function getAndShowReactionScore(userId) {
         console.log(`Getting reaction score for user ${userId}.`);
 
-        if (shownUserIds.includes(userId)) {
+        if (shownUserIds.has(userId)) {
             console.log(`Reaction score for user ${userId} already displayed. Skipping.`);
             return;
         }
 
-        if (cachedReactionScores.hasOwnProperty(userId)) {
-            const cachedData = cachedReactionScores[userId];
+        if (cachedReactionScores.has(userId)) {
+            const cachedData = cachedReactionScores.get(userId);
             if (cachedData.expiredAt && cachedData.expiredAt < Date.now()) {
                 console.log(`Cached reaction score for user ${userId} has expired. Removing from cache.`);
-                delete cachedReactionScores[userId];
+                cachedReactionScores.delete(userId);
             } else if (!cachedData.hasOwnProperty('score')) {
                 console.log(`Cached reaction score for user ${userId} is incomplete. Removing from cache.`);
-                delete cachedReactionScores[userId];
+                cachedReactionScores.delete(userId);
             } else {
                 console.log(`Using cached reaction score for user ${userId}.`);
                 console.log(`Cached reaction score for user ${userId}: ${JSON.stringify(cachedData)}.`);
                 showReactionScore(userId);
-                shownUserIds.push(userId);
+                shownUserIds.add(userId);
                 return;
             }
         }
@@ -63,13 +63,13 @@ document.addEventListener('DOMContentLoaded', async function() {
         try {
             const reactionScore = await fetchReactionScore(userId);
             console.log(`Reaction score for user ${userId}: ${reactionScore}`);
-            cachedReactionScores[userId] = {
+            cachedReactionScores.set(userId, {
                 score: reactionScore,
                 expiredAt: Date.now() + REACTION_SCORE_CACHE_TTL
-            };
-            console.log(`Cached reaction score for user ${userId}: ${JSON.stringify(cachedReactionScores[userId])}`);
+            });
+            console.log(`Cached reaction score for user ${userId}: ${JSON.stringify(cachedReactionScores.get(userId))}.`);
             showReactionScore(userId);
-            shownUserIds.push(userId);
+            shownUserIds.add(userId);
         } catch (error) {
             console.error(error.message);
         }
@@ -121,7 +121,7 @@ document.addEventListener('DOMContentLoaded', async function() {
     function showReactionScore(userId) {
         const userElements = document.querySelectorAll(".message-userDetails a.username[data-user-id='" + userId + "']");
         userElements.forEach(userElement => {
-            const reactionScore = cachedReactionScores[userId].score || 'N/A';
+            const reactionScore = cachedReactionScores.get(userId).score || 'N/A';
             const scoreElement = `<h5 class="message-userTitle reaction-score" dir="auto" itemprop="reaction-score">Score: ${reactionScore}</h5>`;
             const messageUserDetailsElement = userElement.parentElement.parentElement;
             messageUserDetailsElement.insertAdjacentHTML('beforeend', scoreElement);
@@ -130,7 +130,8 @@ document.addEventListener('DOMContentLoaded', async function() {
     }
 
     window.addEventListener("beforeunload", function() {
-        GM_setValue("cachedReactionScores", cachedReactionScores);
+        const cachedReactionScoresObject = Object.fromEntries(cachedReactionScores);
+        GM_setValue("cachedReactionScores", cachedReactionScoresObject);
         console.log(`Cached reaction scores saved to storage.`);
     });
 
@@ -144,7 +145,7 @@ document.addEventListener('DOMContentLoaded', async function() {
         entries.forEach(entry => {
             const userId = entry.target.getAttribute("data-user-id");
             console.log(`Observing user with ID ${userId}.`);
-            if (shownUserIds.includes(userId)) {
+            if (shownUserIds.has(userId)) {
                 console.log(`User with ID ${userId} already observed. Unobserving.`);
                 observer.unobserve(entry.target);
             } else {
