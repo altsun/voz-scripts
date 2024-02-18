@@ -1,7 +1,7 @@
 // ==UserScript==
 // @name         Show Users Info for voz
 // @namespace    http://tampermonkey.net/
-// @version      0.5.8
+// @version      0.5.9
 // @description  Show information of users on voz.vn
 // @author       altsun
 // @match        https://*voz.vn/t/*
@@ -16,7 +16,7 @@ document.addEventListener('DOMContentLoaded', function () {
     'use strict';
 
     let cachedReactionScores = GM_getValue("cachedReactionScores", {});
-    const dataVersion = 1;
+    const dataVersion = 2;
     console.log(`Data version: ${dataVersion}`);
     const currentDataVersion = GM_getValue("dataVersion", 0);
     console.log(`Current data version: ${currentDataVersion}`);
