@@ -1,7 +1,7 @@
 // ==UserScript==
 // @name         Show Users Info for voz
 // @namespace    http://tampermonkey.net/
-// @version      0.5.21
+// @version      0.5.22
 // @description  Show information of users on voz.vn
 // @author       altsun
 // @match        https://*voz.vn/t/*
@@ -116,10 +116,11 @@ document.addEventListener('DOMContentLoaded', async function() {
      * @return {void} This function does not return a value.
      */
     function showReactionScore(userId) {
+        const reactionScore = cachedReactionScores.get(userId).score || 'N/A';
         const userElements = document.querySelectorAll(".message-userDetails a.username[data-user-id='" + userId + "']");
+        const scoreElement = `<h5 class="message-userTitle reaction-score" dir="auto" itemprop="reaction-score">Score: ${reactionScore}</h5>`;
+        
         userElements.forEach(userElement => {
-            const reactionScore = cachedReactionScores.get(userId).score || 'N/A';
-            const scoreElement = `<h5 class="message-userTitle reaction-score" dir="auto" itemprop="reaction-score">Score: ${reactionScore}</h5>`;
             const messageUserDetailsElement = userElement.parentElement.parentElement;
             messageUserDetailsElement.insertAdjacentHTML('beforeend', scoreElement);
         });
