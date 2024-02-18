@@ -1,7 +1,7 @@
 // ==UserScript==
 // @name         Show Users Info for voz
 // @namespace    http://tampermonkey.net/
-// @version      0.5.22
+// @version      0.5.23
 // @description  Show information of users on voz.vn
 // @author       altsun
 // @match        https://*voz.vn/t/*
@@ -12,7 +12,7 @@
 
 const REACTION_SCORE_CACHE_TTL = 86400000; // 1 day in milliseconds
 
-let cachedReactionScores = new Map(GM_getValue("cachedReactionScores", {}));
+let cachedReactionScores = new Map(Object.entries(GM_getValue("cachedReactionScores", {})));
 const dataVersion = 2;
 console.log(`Data version: ${dataVersion}`);
 const currentDataVersion = GM_getValue("dataVersion", 0);
