@@ -1,7 +1,7 @@
 // ==UserScript==
 // @name         Show Users Info for voz
 // @namespace    http://tampermonkey.net/
-// @version      0.5.6
+// @version      0.5.8
 // @description  Show information of users on voz.vn
 // @author       altsun
 // @match        https://*voz.vn/t/*
@@ -16,7 +16,7 @@ document.addEventListener('DOMContentLoaded', function () {
     'use strict';
 
     let cachedReactionScores = GM_getValue("cachedReactionScores", {});
-    const dataVersion = 2;
+    const dataVersion = 1;
     console.log(`Data version: ${dataVersion}`);
     const currentDataVersion = GM_getValue("dataVersion", 0);
     console.log(`Current data version: ${currentDataVersion}`);
@@ -27,7 +27,7 @@ document.addEventListener('DOMContentLoaded', function () {
         console.log(`Current data version set to ${dataVersion}.`);
     }
 
-    let shownUserIds = []; // List of user IDs that have already been shown
+    let shownUserIds = []; // List of user IDs that reaction scores have been shown for.
 
     /**
      * Retrieves the reaction score for a given user and displays it if available.
@@ -36,6 +36,8 @@ document.addEventListener('DOMContentLoaded', function () {
      * @return {void} This function does not return a value.
      */
     function getReactionScore(userId) {
+        console.log(`Fetching reaction score for user ${userId}.`);
+
         if (shownUserIds.includes(userId)) {
             console.log(`Reaction score for user ${userId} already displayed. Skipping.`);
             return;
@@ -60,7 +62,7 @@ document.addEventListener('DOMContentLoaded', function () {
         const requestUri = document.location.pathname;
         const queryUrl = `https://voz.vn/u/${username}.${userId}/?tooltip=true&_xfRequestUri=${requestUri}&_xfWithData=1&_xfToken=${token}&_xfResponseType=json`;
 
-        console.log(`Fetching reaction score for user ${userId} from server.`);
+        console.log(`Sending request to fetch reaction score for user ${userId} from server.`);
         const httpRequest = new XMLHttpRequest();
         httpRequest.onreadystatechange = function() {
             if (httpRequest.readyState !== XMLHttpRequest.DONE || httpRequest.status !== 200) {
@@ -114,9 +116,11 @@ document.addEventListener('DOMContentLoaded', function () {
      */
     function observeUsers(entries, observer) {
         entries.forEach(entry => {
-            let userId = entry.target.getAttribute("data-user-id");
-            if (cachedReactionScores.hasOwnProperty(userId)) {
+            const userId = entry.target.getAttribute("data-user-id");
+            console.log(`Observing user with ID ${userId}.`);
+            if (shownUserIds.includes(userId)) {
                 observer.unobserve(entry.target);
+                console.log(`User with ID ${userId} already observed. Skipping.`);
             }
             getReactionScore(userId);
         });
@@ -127,6 +131,5 @@ document.addEventListener('DOMContentLoaded', function () {
     const userElements = document.querySelectorAll(".message-userDetails a.username");
     userElements.forEach(element => {
         observer.observe(element);
-        console.log(`Observing user with ID ${element.getAttribute("data-user-id")}.`);
     });
 });
