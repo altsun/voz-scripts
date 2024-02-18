@@ -1,7 +1,7 @@
 // ==UserScript==
 // @name         Show Users Info for voz
 // @namespace    http://tampermonkey.net/
-// @version      0.5.10
+// @version      0.5.11
 // @description  Show information of users on voz.vn
 // @author       altsun
 // @match        https://*voz.vn/t/*
@@ -27,7 +27,7 @@ if (currentDataVersion < dataVersion) {
 let shownUserIds = []; // List of user IDs that reaction scores have been shown for.
 
 
-document.addEventListener('DOMContentLoaded', function () {
+document.addEventListener('DOMContentLoaded', async function() {
     'use strict';
 
     /**
@@ -36,9 +36,7 @@ document.addEventListener('DOMContentLoaded', function () {
      * @param {string} userId - The ID of the user for whom to retrieve the reaction score.
      * @return {void} This function does not return a value.
      */
-    function getReactionScore(userId) {
-        console.log(`Fetching reaction score for user ${userId}.`);
-
+    async function getAndShowReactionScore(userId) {
         if (shownUserIds.includes(userId)) {
             console.log(`Reaction score for user ${userId} already displayed. Skipping.`);
             return;
@@ -57,34 +55,43 @@ document.addEventListener('DOMContentLoaded', function () {
                 return;
             }
         }
+        
+        const reactionScore = await fetchReactionScore(userId);
+        console.log(`Reaction score for user ${userId}: ${reactionScore}`);
+        cachedReactionScores[userId] = {
+            score: reactionScore,
+            expiredAt: Date.now() + REACTION_SCORE_CACHE_TTL
+        };
+        console.log(`Cached reaction score for user ${userId}: ${JSON.stringify(cachedReactionScores[userId])}`);
+        showReactionScore(userId);
+        shownUserIds.push(userId);
+    }
+
+    async function fetchReactionScore(userId) {
+        console.log(`Fetching reaction score for user ${userId}.`);
 
         const token = document.getElementsByName("_xfToken")[0].value;
         const username = document.querySelector(".message-userDetails a.username[data-user-id='" + userId + "']").innerText;
         const requestUri = document.location.pathname;
         const queryUrl = `https://voz.vn/u/${username}.${userId}/?tooltip=true&_xfRequestUri=${requestUri}&_xfWithData=1&_xfToken=${token}&_xfResponseType=json`;
-
-        console.log(`Sending request to fetch reaction score for user ${userId} from server.`);
+    
         const httpRequest = new XMLHttpRequest();
-        httpRequest.onreadystatechange = function() {
-            if (httpRequest.readyState !== XMLHttpRequest.DONE || httpRequest.status !== 200) {
-                return;
-            }
-
-            console.log(`Reaction score for user ${userId} fetched successfully.`);
-            const matches = JSON.parse(httpRequest.responseText).html.content.match(/<dt>Reaction score<\/dt>\n\t\t<dd>\n\t\t\t(.*?)\n\t\t<\/dd>/);
-            const reactionScore = matches[1];
-            console.log(`Reaction score for user ${userId}: ${reactionScore}`);
-            cachedReactionScores[userId] = {
-                score: reactionScore,
-                expiredAt: Date.now() + REACTION_SCORE_CACHE_TTL
-            };
-            console.log(`Cached reaction score for user ${userId}: ${JSON.stringify(cachedReactionScores[userId])}`);
-            showReactionScore(userId);
-            shownUserIds.push(userId);
-        }
-
         httpRequest.open("GET", queryUrl);
         httpRequest.send();
+
+        return new Promise((resolve, reject) => {
+            httpRequest.onreadystatechange = function() {
+                if (httpRequest.readyState !== XMLHttpRequest.DONE || httpRequest.status !== 200) {
+                    reject(new Error(`Failed to fetch reaction score for user ${userId}.`));
+                    return;
+                }
+    
+                console.log(`Reaction score for user ${userId} fetched successfully.`);
+                const matches = JSON.parse(httpRequest.responseText).html.content.match(/<dt>Reaction score<\/dt>\n\t\t<dd>\n\t\t\t(.*?)\n\t\t<\/dd>/);
+                const reactionScore = matches[1];
+                resolve(reactionScore);
+            }
+        })
     }
 
     /**
@@ -123,7 +130,7 @@ document.addEventListener('DOMContentLoaded', function () {
                 observer.unobserve(entry.target);
                 console.log(`User with ID ${userId} already observed. Skipping.`);
             }
-            getReactionScore(userId);
+            getAndShowReactionScore(userId);
         });
     }
     
