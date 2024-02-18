@@ -189,7 +189,7 @@ document.addEventListener('DOMContentLoaded', async function() {
             }
         }
         await Promise.all(promises);
-        const observedEndTime  = performance.now();
+        const observedEndTime = performance.now();
         const observedElapsedTime = observedEndTime - observedStartTime;
         totalObservedElapsedTime += observedElapsedTime;
         console.log(`Total observed time until now: ${totalObservedElapsedTime.toFixed(2)} ms.`);
