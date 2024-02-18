@@ -1,7 +1,7 @@
 // ==UserScript==
 // @name         Show Users Info for voz
 // @namespace    http://tampermonkey.net/
-// @version      0.6.7
+// @version      0.6.8
 // @description  Show information of users on voz.vn
 // @author       altsun
 // @match        https://*voz.vn/t/*
@@ -36,53 +36,46 @@ document.addEventListener('DOMContentLoaded', async function() {
     'use strict';
 
     /**
-     * Process reaction score for a user.
+     * Process the reaction score for a given user.
      *
-     * @param {string} userId - The ID of the user
-     * @return {Promise} A promise that resolves when the reaction score has been processed, or rejects if an error occurs
+     * @param {string} userId - The user ID for whom the reaction score is being processed.
+     * @return {Promise<void>} 
      */
     async function processReactionScore(userId) {
         console.log(`Processing reaction score for user ${userId}.`);
 
-        return new Promise(async (resolve, reject) => {
-            if (processedUserIds.has(userId)) {
-                console.log(`Reaction score for user ${userId} already processed. Skipping.`);
-                resolve();
+        if (processedUserIds.has(userId)) {
+            console.log(`Reaction score for user ${userId} already processed. Skipping.`);
+            return;
+        }
+
+        if (IS_CACHE_ENABLED && reactionScoreCache.has(userId)) {
+            const cachedData = reactionScoreCache.get(userId);
+            if (!isValidCachedData(cachedData)) {
+                console.log(`Cached reaction score for user ${userId} is invalid or expired. Removing from cache.`);
+                reactionScoreCache.delete(userId);
+            } else {
+                console.log(`Using cached reaction score for user ${userId}.`);
+                console.log(`Cached reaction score for user ${userId}: ${JSON.stringify(cachedData)}.`);
+                showReactionScore(userId, cachedData.score);
                 return;
             }
-    
-            if (IS_CACHE_ENABLED && reactionScoreCache.has(userId)) {
-                const cachedData = reactionScoreCache.get(userId);
-                if (!isValidCachedData(cachedData)) {
-                    console.log(`Cached reaction score for user ${userId} is invalid or expired. Removing from cache.`);
-                    reactionScoreCache.delete(userId);
-                } else {
-                    console.log(`Using cached reaction score for user ${userId}.`);
-                    console.log(`Cached reaction score for user ${userId}: ${JSON.stringify(cachedData)}.`);
-                    showReactionScore(userId, reactionScoreCache.get(userId).score);
-                    resolve();
-                    return;
-                }
-            }
-    
-            try {
-                const reactionScore = await fetchReactionScore(userId);
-                console.log(`Reaction score for user ${userId}: ${reactionScore}`);
-                if (IS_CACHE_ENABLED) {
-                    reactionScoreCache.set(userId, {
-                        score: reactionScore,
-                        expiredAt: Date.now() + REACTION_SCORE_CACHE_TTL
-                    });
-                    console.log(`Cached reaction score for user ${userId}: ${JSON.stringify(reactionScoreCache.get(userId))}.`);
-                }
-                showReactionScore(userId, reactionScore);
-                resolve();
-            } catch (error) {
-                console.error(error.message);
-                reject(error);
-            }
-        });
+        }
 
+        try {
+            const reactionScore = await fetchReactionScore(userId);
+            console.log(`Reaction score for user ${userId}: ${reactionScore}`);
+            if (IS_CACHE_ENABLED) {
+                reactionScoreCache.set(userId, {
+                    score: reactionScore,
+                    expiredAt: Date.now() + REACTION_SCORE_CACHE_TTL
+                });
+                console.log(`Cached reaction score for user ${userId}: ${JSON.stringify(reactionScoreCache.get(userId))}.`);
+            }
+            showReactionScore(userId, reactionScore);
+        } catch (error) {
+            console.error(error.message);
+        }
     }
 
     /**
@@ -191,8 +184,14 @@ document.addEventListener('DOMContentLoaded', async function() {
                 observer.unobserve(entry.target);
             } else {
                 const startTime = performance.now();
-                await processReactionScore(userId);
-                processedUserIds.add(userId);
+                try {
+                    await processReactionScore(userId);
+                    processedUserIds.add(userId);
+                    console.log(`User with ID ${userId} processed successfully. Unobserving.`);
+                    observer.unobserve(entry.target);
+                } catch (error) {
+                    console.error(`Error processing reaction score for user ${userId}:`, error);
+                }
                 const endTime = performance.now();
                 const elapsedTime = endTime - startTime;
                 console.log(`Time taken for user ${userId}: ${elapsedTime.toFixed(2)} ms.`);
