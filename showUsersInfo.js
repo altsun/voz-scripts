@@ -1,7 +1,7 @@
 // ==UserScript==
 // @name         Show Users Info for voz
 // @namespace    http://tampermonkey.net/
-// @version      0.5.9
+// @version      0.5.10
 // @description  Show information of users on voz.vn
 // @author       altsun
 // @match        https://*voz.vn/t/*
@@ -12,22 +12,23 @@
 
 const REACTION_SCORE_CACHE_TTL = 86400000; // 1 day in milliseconds
 
+let cachedReactionScores = GM_getValue("cachedReactionScores", {});
+const dataVersion = 2;
+console.log(`Data version: ${dataVersion}`);
+const currentDataVersion = GM_getValue("dataVersion", 0);
+console.log(`Current data version: ${currentDataVersion}`);
+if (currentDataVersion < dataVersion) {
+    console.log(`Data version ${dataVersion} is newer than current data version ${currentDataVersion}. Resetting cached reaction scores.`);
+    cachedReactionScores = {};
+    GM_setValue("dataVersion", dataVersion);
+    console.log(`Current data version set to ${dataVersion}.`);
+}
+
+let shownUserIds = []; // List of user IDs that reaction scores have been shown for.
+
+
 document.addEventListener('DOMContentLoaded', function () {
     'use strict';
-
-    let cachedReactionScores = GM_getValue("cachedReactionScores", {});
-    const dataVersion = 2;
-    console.log(`Data version: ${dataVersion}`);
-    const currentDataVersion = GM_getValue("dataVersion", 0);
-    console.log(`Current data version: ${currentDataVersion}`);
-    if (currentDataVersion < dataVersion) {
-        console.log(`Data version ${dataVersion} is newer than current data version ${currentDataVersion}. Resetting cached reaction scores.`);
-        cachedReactionScores = {};
-        GM_setValue("dataVersion", dataVersion);
-        console.log(`Current data version set to ${dataVersion}.`);
-    }
-
-    let shownUserIds = []; // List of user IDs that reaction scores have been shown for.
 
     /**
      * Retrieves the reaction score for a given user and displays it if available.
