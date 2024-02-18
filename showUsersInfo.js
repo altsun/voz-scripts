@@ -1,7 +1,7 @@
 // ==UserScript==
 // @name         Show Users Info for voz
 // @namespace    http://tampermonkey.net/
-// @version      0.6.4
+// @version      0.6.5
 // @description  Show information of users on voz.vn
 // @author       altsun
 // @match        https://*voz.vn/t/*
@@ -30,7 +30,7 @@ if (IS_CACHE_ENABLED) {
     }
 }
 
-const shownUserIds = new Set(); // Set of user IDs that have already been shown
+const processedUserIds = new Set(); // Set of user IDs that have been processed
 
 document.addEventListener('DOMContentLoaded', async function() {
     'use strict';
@@ -41,11 +41,11 @@ document.addEventListener('DOMContentLoaded', async function() {
      * @param {type} userId - The ID of the user for whom to get and show the reaction score
      * @return {type} undefined - No explicit return value, but may show the reaction score or handle errors
      */
-    async function getAndShowReactionScore(userId) {
-        console.log(`Getting reaction score for user ${userId}.`);
+    async function processReactionScore(userId) {
+        console.log(`Processing reaction score for user ${userId}.`);
 
-        if (shownUserIds.has(userId)) {
-            console.log(`Reaction score for user ${userId} already displayed. Skipping.`);
+        if (processedUserIds.has(userId)) {
+            console.log(`Reaction score for user ${userId} already processed. Skipping.`);
             return;
         }
 
@@ -170,8 +170,6 @@ document.addEventListener('DOMContentLoaded', async function() {
      * @param {IntersectionObserver} observer - The observer to track user entries
      */
     async function observeUsers(entries, observer) {
-        const observedStartTime = performance.now();
-        const promises = [];
         for (const entry of entries) {
             // Ignore if entry is not intersecting
             if (!entry.isIntersecting) {
@@ -180,27 +178,20 @@ document.addEventListener('DOMContentLoaded', async function() {
 
             const userId = entry.target.getAttribute("data-user-id");
             console.log(`Observing user with ID ${userId}.`);
-            if (shownUserIds.has(userId)) {
+            if (processedUserIds.has(userId)) {
                 console.log(`User with ID ${userId} already observed. Unobserving.`);
                 observer.unobserve(entry.target);
             } else {
                 const startTime = performance.now();
-                const promise = getAndShowReactionScore(userId).then(() => {
-                    shownUserIds.add(userId);
-                    const endTime = performance.now();
-                    const elapsedTime = endTime - startTime;
-                    console.log(`Time taken for user ${userId}: ${elapsedTime.toFixed(2)} ms.`);
-                }).catch(error => {
-                    console.error(error.message);
-                })
-                promises.push(promise);
+                await processReactionScore(userId);
+                processedUserIds.add(userId);
+                const endTime = performance.now();
+                const elapsedTime = endTime - startTime;
+                console.log(`Time taken for user ${userId}: ${elapsedTime.toFixed(2)} ms.`);
+                totalObservedElapsedTime += elapsedTime;
+                console.log(`Total observed time until now: ${totalObservedElapsedTime.toFixed(2)} ms.`);
             }
         }
-        await Promise.all(promises);
-        const observedEndTime = performance.now();
-        const observedElapsedTime = observedEndTime - observedStartTime;
-        totalObservedElapsedTime += observedElapsedTime;
-        console.log(`Total observed time until now: ${totalObservedElapsedTime.toFixed(2)} ms.`);
     }
     
     const observer = new IntersectionObserver(observeUsers);
