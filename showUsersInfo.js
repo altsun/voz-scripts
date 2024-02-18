@@ -1,7 +1,7 @@
 // ==UserScript==
 // @name         Show Users Info for voz
 // @namespace    http://tampermonkey.net/
-// @version      0.6.3
+// @version      0.6.4
 // @description  Show information of users on voz.vn
 // @author       altsun
 // @match        https://*voz.vn/t/*
@@ -147,6 +147,14 @@ document.addEventListener('DOMContentLoaded', async function() {
 
     if (IS_CACHE_ENABLED) {
         window.addEventListener("beforeunload", function() {
+            const validatedCachedReactionScores = new Map();
+            for (const [userId, cachedData] of cachedReactionScores) {
+                if (isValidCachedData(cachedData)) {
+                    validatedCachedReactionScores.set(userId, cachedData);
+                } else {
+                    console.log(`Cached reaction score for user ${userId} is invalid or expired. Removing from cache.`);
+                }
+            }
             const cachedReactionScoresObject = Object.fromEntries(cachedReactionScores);
             GM_setValue("cachedReactionScores", cachedReactionScoresObject);
             console.log(`Cached reaction scores saved to storage.`);
