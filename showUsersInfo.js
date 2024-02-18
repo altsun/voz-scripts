@@ -1,7 +1,7 @@
 // ==UserScript==
 // @name         Show Users Info for voz
 // @namespace    http://tampermonkey.net/
-// @version      0.5.20
+// @version      0.5.21
 // @description  Show information of users on voz.vn
 // @author       altsun
 // @match        https://*voz.vn/t/*
@@ -133,12 +133,10 @@ document.addEventListener('DOMContentLoaded', async function() {
      * @return {boolean} true if the cached data is valid, false otherwise
      */
     function isValidCachedData(cachedData) {
-        if (cachedData.expiredAt && cachedData.expiredAt < Date.now()) {
-            return false;
-        } else if (!cachedData.hasOwnProperty('score')) {
-            return false;
-        }
-        return true;
+        return cachedData &&
+            cachedData.hasOwnProperty("score") &&
+            cachedData.expiredAt &&
+            cachedData.expiredAt >= Date.now();
     }
 
     window.addEventListener("beforeunload", function() {
