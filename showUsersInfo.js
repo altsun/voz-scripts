@@ -1,7 +1,7 @@
 // ==UserScript==
 // @name         Show Users Info for voz
 // @namespace    http://tampermonkey.net/
-// @version      0.5.25
+// @version      0.5.26
 // @description  Show information of users on voz.vn
 // @author       altsun
 // @match        https://*voz.vn/t/*
@@ -153,6 +153,7 @@ document.addEventListener('DOMContentLoaded', async function() {
      * @param {IntersectionObserver} observer - The observer to track user entries
      */
     async function observeUsers(entries, observer) {
+        const startTime = performance.now();
         for (const entry of entries) {
             const userId = entry.target.getAttribute("data-user-id");
             console.log(`Observing user with ID ${userId}.`);
@@ -167,6 +168,9 @@ document.addEventListener('DOMContentLoaded', async function() {
                 console.log(`Time taken for user ${userId}: ${elapsedTime} ms.`);
             }
         }
+        const endTime = performance.now();
+        const elapsedTime = (endTime - startTime).toFixed(2);
+        console.log(`Total time taken for all users: ${elapsedTime} ms.`);
     }
     
     const observer = new IntersectionObserver(observeUsers);
