@@ -1,7 +1,7 @@
 // ==UserScript==
 // @name         Show Users Info for voz
 // @namespace    http://tampermonkey.net/
-// @version      0.6.6
+// @version      0.6.7
 // @description  Show information of users on voz.vn
 // @author       altsun
 // @match        https://*voz.vn/t/*
@@ -38,44 +38,51 @@ document.addEventListener('DOMContentLoaded', async function() {
     /**
      * Process reaction score for a user.
      *
-     * @param {number} userId - The ID of the user
-     * @return {void}
+     * @param {string} userId - The ID of the user
+     * @return {Promise} A promise that resolves when the reaction score has been processed, or rejects if an error occurs
      */
     async function processReactionScore(userId) {
         console.log(`Processing reaction score for user ${userId}.`);
 
-        if (processedUserIds.has(userId)) {
-            console.log(`Reaction score for user ${userId} already processed. Skipping.`);
-            return;
-        }
-
-        if (IS_CACHE_ENABLED && reactionScoreCache.has(userId)) {
-            const cachedData = reactionScoreCache.get(userId);
-            if (!isValidCachedData(cachedData)) {
-                console.log(`Cached reaction score for user ${userId} is invalid or expired. Removing from cache.`);
-                reactionScoreCache.delete(userId);
-            } else {
-                console.log(`Using cached reaction score for user ${userId}.`);
-                console.log(`Cached reaction score for user ${userId}: ${JSON.stringify(cachedData)}.`);
-                showReactionScore(userId, reactionScoreCache.get(userId).score);
+        return new Promise(async (resolve, reject) => {
+            if (processedUserIds.has(userId)) {
+                console.log(`Reaction score for user ${userId} already processed. Skipping.`);
+                resolve();
                 return;
             }
-        }
-
-        try {
-            const reactionScore = await fetchReactionScore(userId);
-            console.log(`Reaction score for user ${userId}: ${reactionScore}`);
-            if (IS_CACHE_ENABLED) {
-                reactionScoreCache.set(userId, {
-                    score: reactionScore,
-                    expiredAt: Date.now() + REACTION_SCORE_CACHE_TTL
-                });
-                console.log(`Cached reaction score for user ${userId}: ${JSON.stringify(reactionScoreCache.get(userId))}.`);
+    
+            if (IS_CACHE_ENABLED && reactionScoreCache.has(userId)) {
+                const cachedData = reactionScoreCache.get(userId);
+                if (!isValidCachedData(cachedData)) {
+                    console.log(`Cached reaction score for user ${userId} is invalid or expired. Removing from cache.`);
+                    reactionScoreCache.delete(userId);
+                } else {
+                    console.log(`Using cached reaction score for user ${userId}.`);
+                    console.log(`Cached reaction score for user ${userId}: ${JSON.stringify(cachedData)}.`);
+                    showReactionScore(userId, reactionScoreCache.get(userId).score);
+                    resolve();
+                    return;
+                }
             }
-            showReactionScore(userId, reactionScore);
-        } catch (error) {
-            console.error(error.message);
-        }
+    
+            try {
+                const reactionScore = await fetchReactionScore(userId);
+                console.log(`Reaction score for user ${userId}: ${reactionScore}`);
+                if (IS_CACHE_ENABLED) {
+                    reactionScoreCache.set(userId, {
+                        score: reactionScore,
+                        expiredAt: Date.now() + REACTION_SCORE_CACHE_TTL
+                    });
+                    console.log(`Cached reaction score for user ${userId}: ${JSON.stringify(reactionScoreCache.get(userId))}.`);
+                }
+                showReactionScore(userId, reactionScore);
+                resolve();
+            } catch (error) {
+                console.error(error.message);
+                reject(error);
+            }
+        });
+
     }
 
     /**
