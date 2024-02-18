@@ -1,7 +1,7 @@
 // ==UserScript==
 // @name         Show Users Info for voz
 // @namespace    http://tampermonkey.net/
-// @version      0.5.27
+// @version      0.6.0
 // @description  Show information of users on voz.vn
 // @author       altsun
 // @match        https://*voz.vn/t/*
@@ -10,18 +10,24 @@
 // @run-at       document-start
 // ==/UserScript==
 
+const IS_CACHE_ENABLED = true;
 const REACTION_SCORE_CACHE_TTL = 86400000; // 1 day in milliseconds
 
-let cachedReactionScores = new Map(Object.entries(GM_getValue("cachedReactionScores", {})));
-const dataVersion = 2;
-console.log(`Data version: ${dataVersion}`);
-const currentDataVersion = GM_getValue("dataVersion", 0);
-console.log(`Current data version: ${currentDataVersion}`);
-if (currentDataVersion < dataVersion) {
-    console.log(`Data version ${dataVersion} is newer than current data version ${currentDataVersion}. Resetting cached reaction scores.`);
-    cachedReactionScores = new Map();
-    GM_setValue("dataVersion", dataVersion);
-    console.log(`Current data version set to ${dataVersion}.`);
+let cachedReactionScores;
+if (IS_CACHE_ENABLED) {
+    const dataVersion = 2;
+    console.log(`Data version: ${dataVersion}`);
+    const currentDataVersion = GM_getValue("dataVersion", 0);
+    console.log(`Current data version: ${currentDataVersion}`);
+    
+    if (currentDataVersion < dataVersion) {
+        console.log(`Data version ${dataVersion} is newer than current data version ${currentDataVersion}. Resetting cached reaction scores.`);
+        cachedReactionScores = new Map();
+        GM_setValue("dataVersion", dataVersion);
+        console.log(`Current data version set to ${dataVersion}.`);
+    } else {
+        cachedReactionScores = new Map(Object.entries(GM_getValue("cachedReactionScores", {})));
+    }
 }
 
 let shownUserIds = new Set(); // Set of user IDs that have already been shown
@@ -43,7 +49,7 @@ document.addEventListener('DOMContentLoaded', async function() {
             return;
         }
 
-        if (cachedReactionScores.has(userId)) {
+        if (IS_CACHE_ENABLED && cachedReactionScores.has(userId)) {
             const cachedData = cachedReactionScores.get(userId);
             if (!isValidCachedData(cachedData)) {
                 console.log(`Cached reaction score for user ${userId} is invalid or expired. Removing from cache.`);
@@ -51,7 +57,7 @@ document.addEventListener('DOMContentLoaded', async function() {
             } else {
                 console.log(`Using cached reaction score for user ${userId}.`);
                 console.log(`Cached reaction score for user ${userId}: ${JSON.stringify(cachedData)}.`);
-                showReactionScore(userId);
+                showReactionScore(userId, cachedReactionScores.get(userId).score);
                 shownUserIds.add(userId);
                 return;
             }
@@ -60,12 +66,14 @@ document.addEventListener('DOMContentLoaded', async function() {
         try {
             const reactionScore = await fetchReactionScore(userId);
             console.log(`Reaction score for user ${userId}: ${reactionScore}`);
-            cachedReactionScores.set(userId, {
-                score: reactionScore,
-                expiredAt: Date.now() + REACTION_SCORE_CACHE_TTL
-            });
-            console.log(`Cached reaction score for user ${userId}: ${JSON.stringify(cachedReactionScores.get(userId))}.`);
-            showReactionScore(userId);
+            if (IS_CACHE_ENABLED) {
+                cachedReactionScores.set(userId, {
+                    score: reactionScore,
+                    expiredAt: Date.now() + REACTION_SCORE_CACHE_TTL
+                });
+                console.log(`Cached reaction score for user ${userId}: ${JSON.stringify(cachedReactionScores.get(userId))}.`);
+            }
+            showReactionScore(userId, reactionScore);
             shownUserIds.add(userId);
         } catch (error) {
             console.error(error.message);
@@ -115,8 +123,7 @@ document.addEventListener('DOMContentLoaded', async function() {
      * @param {string} userId - The ID of the user to show the reaction score for.
      * @return {void} This function does not return a value.
      */
-    function showReactionScore(userId) {
-        const reactionScore = cachedReactionScores.get(userId).score || "N/A";
+    function showReactionScore(userId, reactionScore) {
         const userElements = document.querySelectorAll(".message-userDetails a.username[data-user-id='" + userId + "']");
         const scoreElement = `<h5 class="message-userTitle reaction-score" dir="auto" itemprop="reaction-score">Score: ${reactionScore}</h5>`;
         
@@ -140,11 +147,13 @@ document.addEventListener('DOMContentLoaded', async function() {
             cachedData.expiredAt >= Date.now();
     }
 
-    window.addEventListener("beforeunload", function() {
-        const cachedReactionScoresObject = Object.fromEntries(cachedReactionScores);
-        GM_setValue("cachedReactionScores", cachedReactionScoresObject);
-        console.log(`Cached reaction scores saved to storage.`);
-    });
+    if (IS_CACHE_ENABLED) {
+        window.addEventListener("beforeunload", function() {
+            const cachedReactionScoresObject = Object.fromEntries(cachedReactionScores);
+            GM_setValue("cachedReactionScores", cachedReactionScoresObject);
+            console.log(`Cached reaction scores saved to storage.`);
+        });
+    }
 
     /**
      * Observe users and perform actions based on their entries.
