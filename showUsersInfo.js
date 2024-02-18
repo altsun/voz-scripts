@@ -1,7 +1,7 @@
 // ==UserScript==
 // @name         Show Users Info for voz
 // @namespace    http://tampermonkey.net/
-// @version      0.5.16
+// @version      0.5.17
 // @description  Show information of users on voz.vn
 // @author       altsun
 // @match        https://*voz.vn/t/*
@@ -51,12 +51,13 @@ document.addEventListener('DOMContentLoaded', async function() {
             } else if (!cachedData.hasOwnProperty('score')) {
                 console.log(`Cached reaction score for user ${userId} is incomplete. Removing from cache.`);
                 delete cachedReactionScores[userId];
+            } else {
+                console.log(`Using cached reaction score for user ${userId}.`);
+                console.log(`Cached reaction score for user ${userId}: ${JSON.stringify(cachedData)}.`);
+                showReactionScore(userId);
+                shownUserIds.push(userId);
+                return;
             }
-            console.log(`Using cached reaction score for user ${userId}.`);
-            console.log(`Cached reaction score for user ${userId}: ${JSON.stringify(cachedData)}.`);
-            showReactionScore(userId);
-            shownUserIds.push(userId);
-            return;
         }
 
         try {
