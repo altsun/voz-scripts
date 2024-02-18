@@ -155,7 +155,7 @@ document.addEventListener('DOMContentLoaded', async function() {
                     console.log(`Cached reaction score for user ${userId} is invalid or expired. Removing from cache.`);
                 }
             }
-            const cachedReactionScoresObject = Object.fromEntries(cachedReactionScores);
+            const cachedReactionScoresObject = Object.fromEntries(validatedCachedReactionScores);
             GM_setValue("cachedReactionScores", cachedReactionScoresObject);
             console.log(`Cached reaction scores saved to storage.`);
         });
