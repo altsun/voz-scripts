@@ -1,7 +1,7 @@
 // ==UserScript==
 // @name         Show Users Info for voz
 // @namespace    http://tampermonkey.net/
-// @version      0.5.19
+// @version      0.5.20
 // @description  Show information of users on voz.vn
 // @author       altsun
 // @match        https://*voz.vn/t/*
@@ -45,7 +45,8 @@ document.addEventListener('DOMContentLoaded', async function() {
 
         if (cachedReactionScores.has(userId)) {
             const cachedData = cachedReactionScores.get(userId);
-            if (!isValidCachedData(cachedData, userId)) {
+            if (!isValidCachedData(cachedData)) {
+                console.log(`Cached reaction score for user ${userId} is invalid or expired. Removing from cache.`);
                 cachedReactionScores.delete(userId);
             } else {
                 console.log(`Using cached reaction score for user ${userId}.`);
@@ -126,18 +127,15 @@ document.addEventListener('DOMContentLoaded', async function() {
     }
 
     /**
-     * Check if the cached data for a user is valid.
+     * Checks if the cached data is valid.
      *
-     * @param {object} cachedData - the cached data to be checked
-     * @param {string} userId - the ID of the user
-     * @return {boolean} whether the cached data is valid or not
+     * @param {object} cachedData - the cached data to be validated
+     * @return {boolean} true if the cached data is valid, false otherwise
      */
-    function isValidCachedData(cachedData, userId) {
+    function isValidCachedData(cachedData) {
         if (cachedData.expiredAt && cachedData.expiredAt < Date.now()) {
-            console.log(`Cached reaction score for user ${userId} has expired. Removing from cache.`);
             return false;
         } else if (!cachedData.hasOwnProperty('score')) {
-            console.log(`Cached reaction score for user ${userId} is incomplete. Removing from cache.`);
             return false;
         }
         return true;
