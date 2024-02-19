@@ -1,7 +1,7 @@
 // ==UserScript==
 // @name         Show Users Info for voz
 // @namespace    http://tampermonkey.net/
-// @version      0.6.8
+// @version      0.6.9
 // @description  Show information of users on voz.vn
 // @author       altsun
 // @match        https://*voz.vn/t/*
@@ -30,8 +30,6 @@ if (IS_CACHE_ENABLED) {
     }
 }
 
-const processedUserIds = new Set(); // Set of user IDs that have been processed
-
 document.addEventListener('DOMContentLoaded', async function() {
     'use strict';
 
@@ -39,15 +37,11 @@ document.addEventListener('DOMContentLoaded', async function() {
      * Process the reaction score for a given user.
      *
      * @param {string} userId - The user ID for whom the reaction score is being processed.
+     * @param {Element} userElement - The user element for whom the reaction score is being processed.
      * @return {Promise<void>} 
      */
-    async function processReactionScore(userId) {
+    async function processReactionScore(userId, userElement) {
         console.log(`Processing reaction score for user ${userId}.`);
-
-        if (processedUserIds.has(userId)) {
-            console.log(`Reaction score for user ${userId} already processed. Skipping.`);
-            return;
-        }
 
         if (IS_CACHE_ENABLED && reactionScoreCache.has(userId)) {
             const cachedData = reactionScoreCache.get(userId);
@@ -72,7 +66,7 @@ document.addEventListener('DOMContentLoaded', async function() {
                 });
                 console.log(`Cached reaction score for user ${userId}: ${JSON.stringify(reactionScoreCache.get(userId))}.`);
             }
-            showReactionScore(userId, reactionScore);
+            showReactionScore(userId, reactionScore, userElement);
         } catch (error) {
             console.error(error.message);
         }
@@ -120,16 +114,13 @@ document.addEventListener('DOMContentLoaded', async function() {
      *
      * @param {string} userId - the id of the user
      * @param {number} reactionScore - the reaction score to display
+     * @param {Element} userElement - the user element
      * @return {void} 
      */
-    function showReactionScore(userId, reactionScore) {
-        const userElements = document.querySelectorAll(".message-userDetails a.username[data-user-id='" + userId + "']");
+    function showReactionScore(userId, reactionScore, userElement) {
         const scoreElement = `<h5 class="message-userTitle reaction-score" dir="auto" itemprop="reaction-score">Score: ${reactionScore}</h5>`;
-        
-        userElements.forEach(userElement => {
-            const messageUserDetailsElement = userElement.parentElement.parentElement;
-            messageUserDetailsElement.insertAdjacentHTML('beforeend', scoreElement);
-        });
+        const messageUserDetailsElement = userElement.parentElement.parentElement;
+        messageUserDetailsElement.insertAdjacentHTML('beforeend', scoreElement);
         console.log(`Reaction score for user ${userId} displayed successfully.`);
     }
 
@@ -178,26 +169,21 @@ document.addEventListener('DOMContentLoaded', async function() {
             }
 
             const userId = entry.target.getAttribute("data-user-id");
-            console.log(`Observing user with ID ${userId}.`);
-            if (processedUserIds.has(userId)) {
-                console.log(`User with ID ${userId} already observed. Unobserving.`);
+            console.log(`Observing a entry for user ${userId}.`);
+            const startTime = performance.now();
+            try {
+                console.log(`User with ID ${userId} is being processed. Unobserving.`);
                 observer.unobserve(entry.target);
-            } else {
-                const startTime = performance.now();
-                try {
-                    await processReactionScore(userId);
-                    processedUserIds.add(userId);
-                    console.log(`User with ID ${userId} processed successfully. Unobserving.`);
-                    observer.unobserve(entry.target);
-                } catch (error) {
-                    console.error(`Error processing reaction score for user ${userId}:`, error);
-                }
-                const endTime = performance.now();
-                const elapsedTime = endTime - startTime;
-                console.log(`Time taken for user ${userId}: ${elapsedTime.toFixed(2)} ms.`);
-                totalObservedElapsedTime += elapsedTime;
-                console.log(`Total observed time until now: ${totalObservedElapsedTime.toFixed(2)} ms.`);
+                await processReactionScore(userId, entry.target);
+            } catch (error) {
+                console.error(`Error processing reaction score for user ${userId}:`, error);
+                observer.observe(entry.target);
             }
+            const endTime = performance.now();
+            const elapsedTime = endTime - startTime;
+            console.log(`Time taken for user ${userId}: ${elapsedTime.toFixed(2)} ms.`);
+            totalObservedElapsedTime += elapsedTime;
+            console.log(`Total observed time until now: ${totalObservedElapsedTime.toFixed(2)} ms.`);
         }
     }
     
