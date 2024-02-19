@@ -1,7 +1,7 @@
 // ==UserScript==
 // @name         Show Users Info for voz
 // @namespace    http://tampermonkey.net/
-// @version      0.6.10
+// @version      0.6.11
 // @description  Show information of users on voz.vn
 // @author       altsun
 // @match        https://*voz.vn/t/*
@@ -121,7 +121,7 @@ document.addEventListener('DOMContentLoaded', async function() {
      */
     function showReactionScore(postNumber, userId, reactionScore, messageUserDetailsElement) {
         const scoreElement = `<h5 class="message-userTitle reaction-score" dir="auto" itemprop="reaction-score">Score: ${reactionScore}</h5>`;
-        messageUserDetailsElement.insertAdjacentHTML('beforeend', scoreElement);
+        messageUserDetailsElement.lastElementChild.insertAdjacentHTML('afterend', scoreElement);
         console.log(`Reaction score displayed, post=${postNumber}, user=${userId}.`);
     }
 
@@ -197,4 +197,9 @@ document.addEventListener('DOMContentLoaded', async function() {
     userElements.forEach(element => {
         observer.observe(element);
     });
+
+    const style = document.createElement("style");
+    style.innerHTML = '@media (max-width: 751px) { .message-userTitle.reaction-score:before {content: ". "} }'
+                    + '@media (min-width: 752px) { .message-userTitle.reaction-score + br {display: none;}  }';
+    document.head.appendChild(style);
 });
