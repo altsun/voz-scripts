@@ -250,7 +250,7 @@ document.addEventListener('DOMContentLoaded', async function() {
 
             const messageUserDetailsElement = entry.target;
             const messageInnerElement = messageUserDetailsElement.parentElement.parentElement.parentElement;
-            const postNumber = messageInnerElement.querySelector("ul.message-attribution-opposite--list :nth-child(3)").innerText;
+            const postNumber = messageInnerElement.querySelector("ul.message-attribution-opposite--list").lastElementChild.innerText;
             const userId = messageUserDetailsElement.querySelector("a.username").getAttribute("data-user-id");
             console.log(`Observing entry, post=${postNumber}, user=${userId}.`);
             const startTime = performance.now();
