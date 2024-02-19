@@ -118,15 +118,15 @@ document.addEventListener('DOMContentLoaded', async function() {
                 if (httpRequest.readyState !== XMLHttpRequest.DONE) {
                     return;
                 }
-            }
 
-            if (httpRequest.status !== 200) {
-                reject(new Error(`Failed to fetch user info, post=${postNumber}, user=${userId}.`));
-                return;
+                if (httpRequest.status !== 200) {
+                    reject(new Error(`Failed to fetch user info, post=${postNumber}, user=${userId}.`));
+                    return;
+                }
+    
+                console.log(`User info fetched successfully, post=${postNumber}, user=${userId}.`);
+                resolve(JSON.parse(httpRequest.responseText).html.content);
             }
-
-            console.log(`User info fetched successfully, post=${postNumber}, user=${userId}.`);
-            resolve(JSON.parse(httpRequest.responseText).html.content);
         });
     }
 
