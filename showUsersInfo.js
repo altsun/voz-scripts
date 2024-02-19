@@ -220,7 +220,7 @@ document.addEventListener('DOMContentLoaded', async function() {
     if (IS_CACHE_ENABLED) {
         window.addEventListener("beforeunload", function() {
             // Save the join date cache
-            GM_setValue("joinDateCache", joinDateCache);
+            saveCache("joinDateCache", joinDateCache);
 
             // Save the reaction score cache
             const validatedReactionScoreCache = new Map();
@@ -231,11 +231,15 @@ document.addEventListener('DOMContentLoaded', async function() {
                     console.log(`Cached reaction score for user ${userId} is invalid or expired. Removing from cache.`);
                 }
             }
-            const reactionScoreCacheObject = Object.fromEntries(validatedReactionScoreCache);
-            GM_setValue("reactionScoreCache", reactionScoreCacheObject);
+            saveCache("reactionScoreCache", validatedReactionScoreCache);
 
             console.log(`Caches saved to storage.`);
         });
+    }
+
+    function saveCache(cacheName, map) {
+        const object = Object.fromEntries(map);
+        GM_setValue(cacheName, object);
     }
 
     let totalObservedElapsedTime = 0;
