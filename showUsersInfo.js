@@ -219,6 +219,10 @@ document.addEventListener('DOMContentLoaded', async function() {
 
     if (IS_CACHE_ENABLED) {
         window.addEventListener("beforeunload", function() {
+            // Save the join date cache
+            GM_setValue("joinDateCache", joinDateCache);
+
+            // Save the reaction score cache
             const validatedReactionScoreCache = new Map();
             for (const [userId, cachedData] of reactionScoreCache) {
                 if (isValidReactionScoreCachedData(cachedData)) {
@@ -229,7 +233,8 @@ document.addEventListener('DOMContentLoaded', async function() {
             }
             const reactionScoreCacheObject = Object.fromEntries(validatedReactionScoreCache);
             GM_setValue("reactionScoreCache", reactionScoreCacheObject);
-            console.log(`Cached reaction scores saved to storage.`);
+
+            console.log(`Caches saved to storage.`);
         });
     }
 
