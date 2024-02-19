@@ -80,7 +80,7 @@ document.addEventListener('DOMContentLoaded', async function() {
         if (isReactionScoreCacheUsed) {
             reactionScore = reactionScoreCache.get(userId).score;
         } else {
-            const reactionScore = getReactionScore(postNumber, userId, userInfoContent);
+            reactionScore = getReactionScore(postNumber, userId, userInfoContent);
             console.log(`reactionScore=${reactionScore}, post=${postNumber}, user=${userId}.`);
             if (IS_CACHE_ENABLED) {
                 const cachedData = {
