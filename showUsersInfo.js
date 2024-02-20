@@ -105,7 +105,9 @@ document.addEventListener('DOMContentLoaded', async function() {
     async function fetchUserInfoContent(postNumber, userId, messageUserDetailsElement) {
         console.log(`Fetching user info, post=${postNumber}, user=${userId}.`);
 
-        const username = messageUserDetailsElement.querySelector("a.username[data-user-id='" + userId + "']").innerText;
+        const username = encodeURIComponent(
+            messageUserDetailsElement.querySelector("a.username[data-user-id='" + userId + "']").innerText
+        );
 
         const queryUrl = `https://voz.vn/u/${username}.${userId}/?tooltip=true&_xfRequestUri=${REQUEST_URI}&_xfWithData=1&_xfToken=${TOKEN}&_xfResponseType=json`;
 
