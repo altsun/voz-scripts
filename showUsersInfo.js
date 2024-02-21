@@ -1,7 +1,7 @@
 // ==UserScript==
 // @name         Show Users Info for voz
 // @namespace    http://tampermonkey.net/
-// @version      0.8.3
+// @version      0.8.4
 // @description  Show information of users on voz.vn
 // @author       nguyenduhn
 // @match        https://*voz.vn/t/*
@@ -11,6 +11,7 @@
 // ==/UserScript==
 
 const IS_CACHE_ENABLED = true;
+const MESSAGES_CACHE_TTL = 3600000; // 1 hour in milliseconds
 const REACTION_SCORE_CACHE_TTL = 86400000; // 1 day in milliseconds
 
 let joinDateCache;
@@ -92,7 +93,7 @@ document.addEventListener('DOMContentLoaded', async function() {
             if (IS_CACHE_ENABLED) {
                 const cachedData = {
                     messages,
-                    expiredAt: Date.now() + REACTION_SCORE_CACHE_TTL
+                    expiredAt: Date.now() + MESSAGES_CACHE_TTL
                 }
                 messagesCache.set(userId, cachedData);
                 console.log(`Messages saved to cache, post=${postNumber}, user=${userId}, cachedData=${JSON.stringify(cachedData)}.`);
