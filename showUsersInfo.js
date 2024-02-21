@@ -1,7 +1,7 @@
 // ==UserScript==
 // @name         Show Users Info for voz
 // @namespace    http://tampermonkey.net/
-// @version      0.8.1
+// @version      0.8.2
 // @description  Show information of users on voz.vn
 // @author       nguyenduhn
 // @match        https://*voz.vn/t/*
@@ -183,7 +183,7 @@ document.addEventListener('DOMContentLoaded', async function() {
      */
     function getMessages(postNumber, userId, userInfoContent) {
         console.log(`Getting messages, post=${postNumber}, user=${userId}.`);
-        const matches = userInfoContent.match(/<dt>Messages<\/dt>\n\t\t<dd>\n\t\t\t(.*?)\n\t\t<\/dd>/);
+        const matches = userInfoContent.match(/<dt>Messages<\/dt>\n\t\t<dd>\n\t\t\t<a.*?>\n\t\t\t\t(.*?)\n\t\t\t<\/a>\n\t\t<\/dd>/);
         return matches[1];
     }
 
