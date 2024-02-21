@@ -1,7 +1,7 @@
 // ==UserScript==
 // @name         Show Users Info for voz
 // @namespace    http://tampermonkey.net/
-// @version      0.8.2
+// @version      0.8.3
 // @description  Show information of users on voz.vn
 // @author       nguyenduhn
 // @match        https://*voz.vn/t/*
@@ -371,7 +371,7 @@ document.addEventListener('DOMContentLoaded', async function() {
         }
     }
     
-    const observer = new IntersectionObserver(observeUsers);
+    const observer = new IntersectionObserver(observeUsers, { rootMargin: "100px" });
 
     const userElements = document.querySelectorAll(".message-userDetails");
     userElements.forEach(element => {
