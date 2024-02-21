@@ -1,7 +1,7 @@
 // ==UserScript==
 // @name         Show Users Info for voz
 // @namespace    http://tampermonkey.net/
-// @version      0.7.0
+// @version      0.7.1
 // @description  Show information of users on voz.vn
 // @author       altsun
 // @match        https://*voz.vn/t/*
@@ -51,119 +51,111 @@ document.addEventListener('DOMContentLoaded', async function() {
     async function processUserInfo(postNumber, userId, messageUserDetailsElement) {
         console.log(`Processing user info, post=${postNumber}, user=${userId}.`);
 
-        if (IS_CACHE_ENABLED && joinDateCache.has(userId)) {
-            const joinDate = joinDateCache.get(userId);
+        let isJoinDateCacheUsed = checkJoinDateCacheUsed(userId);
+        let isReactionScoreCacheUsed = checkReactionScoreCacheUsed(postNumber, userId);
+        let userInfoContent;
+        if (!isJoinDateCacheUsed || !isReactionScoreCacheUsed) {
+            try {
+                userInfoContent = await fetchUserInfoContent(postNumber, userId, messageUserDetailsElement);
+            } catch (error) {
+                console.error(error);
+            }
+        }
+
+        let joinDate;
+        if (isJoinDateCacheUsed) {
+            joinDate = joinDateCache.get(userId);
             console.log(`Using cached join date, post=${postNumber}, user=${userId}, cachedData=${joinDate}.`);
-            showJoinDate(postNumber, userId, joinDate, messageUserDetailsElement);
         } else {
-            const joinDate = await fetchJoinDate(userId);
+            joinDate = getJoinDate(postNumber, userId, userInfoContent);
             console.log(`joinDate=${joinDate}, post=${postNumber}, user=${userId}.`);
             if (IS_CACHE_ENABLED) {
                 joinDateCache.set(userId, joinDate);
                 console.log(`Join date saved to cache, post=${postNumber}, user=${userId}, cachedData=${joinDate}.`);
             }
-            showJoinDate(postNumber, userId, joinDate, messageUserDetailsElement);
         }
+        showJoinDate(postNumber, userId, joinDate, messageUserDetailsElement);
 
-        let isReactionScoreCacheUsed = false;
-        if (IS_CACHE_ENABLED && reactionScoreCache.has(userId)) {
-            const cachedData = reactionScoreCache.get(userId);
-            if (isValidReactionScoreCachedData(cachedData)) {
-                isReactionScoreCacheUsed = true;
-                console.log(`Using cached reaction score, post=${postNumber}, user=${userId}, cachedData=${JSON.stringify(cachedData)}.`);
-                showReactionScore(postNumber, userId, cachedData.score, messageUserDetailsElement);
-            } else {
-                console.log(`Cached reaction score is invalid or expired, removing from cache, post=${postNumber}, user=${userId}.`);
-                reactionScoreCache.delete(userId);
-            }
-        }
-        if (!isReactionScoreCacheUsed) {
-            try {
-                const reactionScore = await fetchReactionScore(userId);
-                console.log(`reactionScore=${reactionScore}, post=${postNumber}, user=${userId}.`);
-                if (IS_CACHE_ENABLED) {
-                    const cachedData = {
-                        score: reactionScore,
-                        expiredAt: Date.now() + REACTION_SCORE_CACHE_TTL
-                    }
-                    reactionScoreCache.set(userId, cachedData);
-                    console.log(`Reaction score saved to cache, post=${postNumber}, user=${userId}, cachedData=${JSON.stringify(cachedData)}.`);
+        let reactionScore;
+        if (isReactionScoreCacheUsed) {
+            reactionScore = reactionScoreCache.get(userId).score;
+        } else {
+            reactionScore = getReactionScore(postNumber, userId, userInfoContent);
+            console.log(`reactionScore=${reactionScore}, post=${postNumber}, user=${userId}.`);
+            if (IS_CACHE_ENABLED) {
+                const cachedData = {
+                    score: reactionScore,
+                    expiredAt: Date.now() + REACTION_SCORE_CACHE_TTL
                 }
-                showReactionScore(postNumber, userId, reactionScore, messageUserDetailsElement);
-            } catch (error) {
-                console.error(error.message);
+                reactionScoreCache.set(userId, cachedData);
+                console.log(`Reaction score saved to cache, post=${postNumber}, user=${userId}, cachedData=${JSON.stringify(cachedData)}.`);
             }
         }
+        showReactionScore(postNumber, userId, reactionScore, messageUserDetailsElement);
     }
 
     /**
-     * Asynchronously fetches the join date for a given user.
+     * Fetches user information.
      *
+     * @param {number} postNumber - The post number to fetch user information for
+     * @param {string} userId - The ID of the user to fetch information for
+     * @param {Element} messageUserDetailsElement - The user element
+     * @return {Promise} The user information
+     */
+    async function fetchUserInfoContent(postNumber, userId, messageUserDetailsElement) {
+        console.log(`Fetching user info, post=${postNumber}, user=${userId}.`);
+
+        const username = encodeURIComponent(
+            messageUserDetailsElement.querySelector("a.username[data-user-id='" + userId + "']").innerText
+        );
+
+        const queryUrl = `https://voz.vn/u/${username}.${userId}/?tooltip=true&_xfRequestUri=${REQUEST_URI}&_xfWithData=1&_xfToken=${TOKEN}&_xfResponseType=json`;
+
+        const httpRequest = new XMLHttpRequest();
+        httpRequest.open("GET", queryUrl);
+        httpRequest.send();
+
+        return new Promise((resolve, reject) => {
+            httpRequest.onreadystatechange = function() {
+                if (httpRequest.readyState !== XMLHttpRequest.DONE) {
+                    return;
+                }
+
+                if (httpRequest.status !== 200) {
+                    reject(new Error(`Failed to fetch user info, post=${postNumber}, user=${userId}.`));
+                    return;
+                }
+    
+                console.log(`User info fetched successfully, post=${postNumber}, user=${userId}.`);
+                resolve(JSON.parse(httpRequest.responseText).html.content);
+            }
+        });
+    }
+
+    /**
+     * Fetches the join date for a given user.
+     *
+     * @param {number} postNumber - The post number to fetch the join date for.
      * @param {string} userId - The ID of the user to fetch the join date for.
      * @return {Promise<string>} A promise that resolves with the join date of the user.
      */
-    async function fetchJoinDate(userId) {
-        console.log(`Fetching join date for user ${userId}.`);
-
-        const username = document.querySelector(".message-userDetails a.username[data-user-id='" + userId + "']").innerText;
-        const queryUrl = `https://voz.vn/u/${username}.${userId}/?tooltip=true&_xfRequestUri=${REQUEST_URI}&_xfWithData=1&_xfToken=${TOKEN}&_xfResponseType=json`;
-    
-        const httpRequest = new XMLHttpRequest();
-        httpRequest.open("GET", queryUrl);
-        httpRequest.send();
-
-        return new Promise((resolve, reject) => {
-            httpRequest.onreadystatechange = function() {
-                if (httpRequest.readyState !== XMLHttpRequest.DONE) {
-                    return;
-                }
-
-                if (httpRequest.status !== 200) {
-                    reject(new Error(`Failed to fetch join date for user ${userId}.`));
-                    return;
-                }
-    
-                console.log(`Join date fetched successfully, user=${userId}.`);
-                const matches = JSON.parse(httpRequest.responseText).html.content.match(/data-time=\"(.*?)\"/);
-                const joinDate = new Date(Number(matches[1]) * 1000).toLocaleDateString("vi-VN");
-                resolve(joinDate);
-            }
-        });
+    function getJoinDate(postNumber, userId, userInfoContent) {
+        console.log(`Getting join date, post=${postNumber}, user=${userId}.`);
+        const matches = userInfoContent.match(/data-time=\"(.*?)\"/);
+        return new Date(Number(matches[1]) * 1000).toLocaleDateString("vi-VN");
     }
 
     /**
-     * Asynchronously fetches the reaction score for a given user.
+     * Fetches the reaction score for a given user.
      *
+     * @param {string} postNumber - The post number to fetch the reaction score for.
      * @param {string} userId - The ID of the user to fetch the reaction score for.
      * @return {Promise<string>} A promise that resolves with the reaction score of the user.
      */
-    async function fetchReactionScore(userId) {
-        console.log(`Fetching reaction score for user ${userId}.`);
-
-        const username = document.querySelector(".message-userDetails a.username[data-user-id='" + userId + "']").innerText;
-        const queryUrl = `https://voz.vn/u/${username}.${userId}/?tooltip=true&_xfRequestUri=${REQUEST_URI}&_xfWithData=1&_xfToken=${TOKEN}&_xfResponseType=json`;
-    
-        const httpRequest = new XMLHttpRequest();
-        httpRequest.open("GET", queryUrl);
-        httpRequest.send();
-
-        return new Promise((resolve, reject) => {
-            httpRequest.onreadystatechange = function() {
-                if (httpRequest.readyState !== XMLHttpRequest.DONE) {
-                    return;
-                }
-
-                if (httpRequest.status !== 200) {
-                    reject(new Error(`Failed to fetch reaction score for user ${userId}.`));
-                    return;
-                }
-    
-                console.log(`Reaction score fetched successfully, user=${userId}.`);
-                const matches = JSON.parse(httpRequest.responseText).html.content.match(/<dt>Reaction score<\/dt>\n\t\t<dd>\n\t\t\t(.*?)\n\t\t<\/dd>/);
-                const reactionScore = matches[1];
-                resolve(reactionScore);
-            }
-        });
+    function getReactionScore(postNumber, userId, userInfoContent) {
+        console.log(`Getting reaction score, post=${postNumber}, user=${userId}.`);
+        const matches = userInfoContent.match(/<dt>Reaction score<\/dt>\n\t\t<dd>\n\t\t\t(.*?)\n\t\t<\/dd>/);
+        return matches[1];
     }
 
     /**
@@ -209,8 +201,30 @@ document.addEventListener('DOMContentLoaded', async function() {
             cachedData.expiredAt >= Date.now();
     }
 
+    function checkJoinDateCacheUsed(userId) {
+        return IS_CACHE_ENABLED && joinDateCache.has(userId);
+    }
+
+    function checkReactionScoreCacheUsed(postNumber, userId) {
+        if (IS_CACHE_ENABLED && reactionScoreCache.has(userId)) {
+            const cachedData = reactionScoreCache.get(userId);
+            if (isValidReactionScoreCachedData(cachedData)) {
+                console.log(`Using cached reaction score, post=${postNumber}, user=${userId}, cachedData=${JSON.stringify(cachedData)}.`);
+                return true;
+            } else {
+                console.log(`Cached reaction score is invalid or expired, removing from cache, post=${postNumber}, user=${userId}.`);
+                reactionScoreCache.delete(userId);
+            }
+        }
+        return false;
+    }
+
     if (IS_CACHE_ENABLED) {
         window.addEventListener("beforeunload", function() {
+            // Save the join date cache
+            saveCache("joinDateCache", joinDateCache);
+
+            // Save the reaction score cache
             const validatedReactionScoreCache = new Map();
             for (const [userId, cachedData] of reactionScoreCache) {
                 if (isValidReactionScoreCachedData(cachedData)) {
@@ -219,10 +233,15 @@ document.addEventListener('DOMContentLoaded', async function() {
                     console.log(`Cached reaction score for user ${userId} is invalid or expired. Removing from cache.`);
                 }
             }
-            const reactionScoreCacheObject = Object.fromEntries(validatedReactionScoreCache);
-            GM_setValue("reactionScoreCache", reactionScoreCacheObject);
-            console.log(`Cached reaction scores saved to storage.`);
+            saveCache("reactionScoreCache", validatedReactionScoreCache);
+
+            console.log(`Caches saved to storage.`);
         });
+    }
+
+    function saveCache(cacheName, map) {
+        const object = Object.fromEntries(map);
+        GM_setValue(cacheName, object);
     }
 
     let totalObservedElapsedTime = 0;
@@ -242,7 +261,7 @@ document.addEventListener('DOMContentLoaded', async function() {
 
             const messageUserDetailsElement = entry.target;
             const messageInnerElement = messageUserDetailsElement.parentElement.parentElement.parentElement;
-            const postNumber = messageInnerElement.querySelector("ul.message-attribution-opposite--list :nth-child(3)").innerText;
+            const postNumber = messageInnerElement.querySelector("ul.message-attribution-opposite--list").lastElementChild.innerText;
             const userId = messageUserDetailsElement.querySelector("a.username").getAttribute("data-user-id");
             console.log(`Observing entry, post=${postNumber}, user=${userId}.`);
             const startTime = performance.now();
