@@ -1,7 +1,7 @@
 // ==UserScript==
 // @name         Show Users Info for voz
 // @namespace    http://tampermonkey.net/
-// @version      0.8.0
+// @version      0.8.1
 // @description  Show information of users on voz.vn
 // @author       nguyenduhn
 // @match        https://*voz.vn/t/*
@@ -362,7 +362,6 @@ document.addEventListener('DOMContentLoaded', async function() {
                 await processUserInfo(postNumber, userId, messageUserDetailsElement);
             } catch (error) {
                 console.error(`Error processing user info, post=${postNumber}, user=${userId}:`, error);
-                observer.observe(messageUserDetailsElement);
             }
             const endTime = performance.now();
             const elapsedTime = endTime - startTime;
