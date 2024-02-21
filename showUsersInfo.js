@@ -1,7 +1,7 @@
 // ==UserScript==
 // @name         Show Users Info for voz
 // @namespace    http://tampermonkey.net/
-// @version      0.8.4
+// @version      0.8.5
 // @description  Show information of users on voz.vn
 // @author       nguyenduhn
 // @match        https://*voz.vn/t/*
@@ -12,7 +12,7 @@
 
 const IS_CACHE_ENABLED = true;
 const MESSAGES_CACHE_TTL = 3600000; // 1 hour in milliseconds
-const REACTION_SCORE_CACHE_TTL = 86400000; // 1 day in milliseconds
+const REACTION_SCORE_CACHE_TTL = 3600000; // 1 hour in milliseconds
 
 let joinDateCache;
 let messagesCache;
