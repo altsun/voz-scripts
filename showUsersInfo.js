@@ -1,9 +1,9 @@
 // ==UserScript==
 // @name         Show Users Info for voz
 // @namespace    http://tampermonkey.net/
-// @version      0.7.1
+// @version      0.8.5
 // @description  Show information of users on voz.vn
-// @author       altsun
+// @author       nguyenduhn
 // @match        https://*voz.vn/t/*
 // @grant        GM_setValue
 // @grant        GM_getValue
@@ -11,9 +11,11 @@
 // ==/UserScript==
 
 const IS_CACHE_ENABLED = true;
-const REACTION_SCORE_CACHE_TTL = 86400000; // 1 day in milliseconds
+const MESSAGES_CACHE_TTL = 3600000; // 1 hour in milliseconds
+const REACTION_SCORE_CACHE_TTL = 3600000; // 1 hour in milliseconds
 
 let joinDateCache;
+let messagesCache;
 let reactionScoreCache;
 
 if (IS_CACHE_ENABLED) {
@@ -25,11 +27,13 @@ if (IS_CACHE_ENABLED) {
     if (currentDataVersion < dataVersion) {
         console.log(`Data version ${dataVersion} is newer than current data version ${currentDataVersion}. Resetting cached reaction scores.`);
         joinDateCache = new Map();
+        messagesCache = new Map();
         reactionScoreCache = new Map();
         GM_setValue("dataVersion", dataVersion);
         console.log(`Current data version set to ${dataVersion}.`);
     } else {
         joinDateCache = new Map(Object.entries(GM_getValue("joinDateCache", {})));
+        messagesCache = new Map(Object.entries(GM_getValue("messagesCache", {})));
         reactionScoreCache = new Map(Object.entries(GM_getValue("reactionScoreCache", {})));
     }
 }
@@ -40,6 +44,7 @@ document.addEventListener('DOMContentLoaded', async function() {
     const TOKEN = document.getElementsByName("_xfToken")[0].value;
     const REQUEST_URI = document.location.pathname;
 
+    
     /**
      * Process user information.
      *
@@ -52,9 +57,10 @@ document.addEventListener('DOMContentLoaded', async function() {
         console.log(`Processing user info, post=${postNumber}, user=${userId}.`);
 
         let isJoinDateCacheUsed = checkJoinDateCacheUsed(userId);
+        let isMessagesCacheUsed = checkMessagesCacheUsed(postNumber, userId);
         let isReactionScoreCacheUsed = checkReactionScoreCacheUsed(postNumber, userId);
         let userInfoContent;
-        if (!isJoinDateCacheUsed || !isReactionScoreCacheUsed) {
+        if (!isJoinDateCacheUsed || !isMessagesCacheUsed || !isReactionScoreCacheUsed) {
             try {
                 userInfoContent = await fetchUserInfoContent(postNumber, userId, messageUserDetailsElement);
             } catch (error) {
@@ -62,6 +68,7 @@ document.addEventListener('DOMContentLoaded', async function() {
             }
         }
 
+        // Process join date
         let joinDate;
         if (isJoinDateCacheUsed) {
             joinDate = joinDateCache.get(userId);
@@ -76,6 +83,25 @@ document.addEventListener('DOMContentLoaded', async function() {
         }
         showJoinDate(postNumber, userId, joinDate, messageUserDetailsElement);
 
+        // Process messages
+        let messages;
+        if (isMessagesCacheUsed) {
+            messages = messagesCache.get(userId).messages;
+        } else {
+            messages = getMessages(postNumber, userId, userInfoContent);
+            console.log(`messages=${messages}, post=${postNumber}, user=${userId}.`);
+            if (IS_CACHE_ENABLED) {
+                const cachedData = {
+                    messages,
+                    expiredAt: Date.now() + MESSAGES_CACHE_TTL
+                }
+                messagesCache.set(userId, cachedData);
+                console.log(`Messages saved to cache, post=${postNumber}, user=${userId}, cachedData=${JSON.stringify(cachedData)}.`);
+            }
+        }
+        showMessages(postNumber, userId, messages, messageUserDetailsElement);
+
+        // Process reaction score
         let reactionScore;
         if (isReactionScoreCacheUsed) {
             reactionScore = reactionScoreCache.get(userId).score;
@@ -93,6 +119,7 @@ document.addEventListener('DOMContentLoaded', async function() {
         }
         showReactionScore(postNumber, userId, reactionScore, messageUserDetailsElement);
     }
+
 
     /**
      * Fetches user information.
@@ -132,8 +159,9 @@ document.addEventListener('DOMContentLoaded', async function() {
         });
     }
 
+
     /**
-     * Fetches the join date for a given user.
+     * Get the join date for a given user.
      *
      * @param {number} postNumber - The post number to fetch the join date for.
      * @param {string} userId - The ID of the user to fetch the join date for.
@@ -145,11 +173,28 @@ document.addEventListener('DOMContentLoaded', async function() {
         return new Date(Number(matches[1]) * 1000).toLocaleDateString("vi-VN");
     }
 
+
     /**
-     * Fetches the reaction score for a given user.
+     * Get the messages for a given user.
+     *
+     * @param {string} postNumber - The post number to fetch the messages for.
+     * @param {string} userId - The ID of the user to fetch the messages for.
+     * @param {string} userInfoContent - The content of the user's information.
+     * @return {Promise<string>} A promise that resolves with the messages of the user.
+     */
+    function getMessages(postNumber, userId, userInfoContent) {
+        console.log(`Getting messages, post=${postNumber}, user=${userId}.`);
+        const matches = userInfoContent.match(/<dt>Messages<\/dt>\n\t\t<dd>\n\t\t\t<a.*?>\n\t\t\t\t(.*?)\n\t\t\t<\/a>\n\t\t<\/dd>/);
+        return matches[1];
+    }
+
+
+    /**
+     * Get the reaction score for a given user.
      *
      * @param {string} postNumber - The post number to fetch the reaction score for.
      * @param {string} userId - The ID of the user to fetch the reaction score for.
+     * @param {string} userInfoContent - The content of the user's information.
      * @return {Promise<string>} A promise that resolves with the reaction score of the user.
      */
     function getReactionScore(postNumber, userId, userInfoContent) {
@@ -157,6 +202,7 @@ document.addEventListener('DOMContentLoaded', async function() {
         const matches = userInfoContent.match(/<dt>Reaction score<\/dt>\n\t\t<dd>\n\t\t\t(.*?)\n\t\t<\/dd>/);
         return matches[1];
     }
+
 
     /**
      * Function to display join date for a specific user.
@@ -173,6 +219,23 @@ document.addEventListener('DOMContentLoaded', async function() {
         console.log(`Join date displayed, post=${postNumber}, user=${userId}.`);
     }
 
+
+    /**
+     * Function to display reaction score for a specific user.
+     *
+     * @param {number} postNumber - the post number
+     * @param {string} userId - the id of the user
+     * @param {number} messages - the reaction score to display
+     * @param {Element} messageUserDetailsElement - the user element
+     * @return {void} 
+     */
+    function showMessages(postNumber, userId, messages, messageUserDetailsElement) {
+        const messagesElement = `<h5 class="message-userTitle messages" dir="auto" itemprop="messages">Messages: ${messages}</h5>`;
+        messageUserDetailsElement.lastElementChild.insertAdjacentHTML('afterend', messagesElement);
+        console.log(`Messages displayed, post=${postNumber}, user=${userId}.`);
+    }
+
+
     /**
      * Function to display reaction score for a specific user.
      *
@@ -188,15 +251,17 @@ document.addEventListener('DOMContentLoaded', async function() {
         console.log(`Reaction score displayed, post=${postNumber}, user=${userId}.`);
     }
 
+
     /**
      * Checks if the reaction score cached data is valid.
      *
      * @param {object} cachedData - the cached data to be validated
+     * @param {string} property - the property of the cached data besides `expiredAt`
      * @return {boolean} true if the cached data is valid, false otherwise
      */
-    function isValidReactionScoreCachedData(cachedData) {
+    function isValidCachedData(cachedData, property) {
         return cachedData &&
-            cachedData.hasOwnProperty("score") &&
+            cachedData.hasOwnProperty(property) &&
             cachedData.expiredAt &&
             cachedData.expiredAt >= Date.now();
     }
@@ -205,10 +270,24 @@ document.addEventListener('DOMContentLoaded', async function() {
         return IS_CACHE_ENABLED && joinDateCache.has(userId);
     }
 
+    function checkMessagesCacheUsed(postNumber, userId) {
+        if (IS_CACHE_ENABLED && messagesCache.has(userId)) {
+            const cachedData = messagesCache.get(userId);
+            if (isValidCachedData(cachedData, "messages")) {
+                console.log(`Using cached messages, post=${postNumber}, user=${userId}, cachedData=${JSON.stringify(cachedData)}.`);
+                return true;
+            } else {
+                console.log(`Cached messages is invalid or expired, removing from cache, post=${postNumber}, user=${userId}.`);
+                messagesCache.delete(userId);
+            }
+        }
+        return false;
+    }
+
     function checkReactionScoreCacheUsed(postNumber, userId) {
         if (IS_CACHE_ENABLED && reactionScoreCache.has(userId)) {
             const cachedData = reactionScoreCache.get(userId);
-            if (isValidReactionScoreCachedData(cachedData)) {
+            if (isValidCachedData(cachedData, "score")) {
                 console.log(`Using cached reaction score, post=${postNumber}, user=${userId}, cachedData=${JSON.stringify(cachedData)}.`);
                 return true;
             } else {
@@ -224,10 +303,21 @@ document.addEventListener('DOMContentLoaded', async function() {
             // Save the join date cache
             saveCache("joinDateCache", joinDateCache);
 
+            // Save the messages cache
+            const validatedMessagesCache = new Map();
+            for (const [userId, cachedData] of messagesCache) {
+                if (isValidCachedData(cachedData, "messages")) {
+                    validatedMessagesCache.set(userId, cachedData);
+                } else {
+                    console.log(`Cached messages for user ${userId} is invalid or expired. Removing from cache.`);
+                }
+            }
+            saveCache("messagesCache", validatedMessagesCache);
+
             // Save the reaction score cache
             const validatedReactionScoreCache = new Map();
             for (const [userId, cachedData] of reactionScoreCache) {
-                if (isValidReactionScoreCachedData(cachedData)) {
+                if (isValidCachedData(cachedData, "score")) {
                     validatedReactionScoreCache.set(userId, cachedData);
                 } else {
                     console.log(`Cached reaction score for user ${userId} is invalid or expired. Removing from cache.`);
@@ -239,10 +329,12 @@ document.addEventListener('DOMContentLoaded', async function() {
         });
     }
 
+
     function saveCache(cacheName, map) {
         const object = Object.fromEntries(map);
         GM_setValue(cacheName, object);
     }
+
 
     let totalObservedElapsedTime = 0;
 
@@ -271,7 +363,6 @@ document.addEventListener('DOMContentLoaded', async function() {
                 await processUserInfo(postNumber, userId, messageUserDetailsElement);
             } catch (error) {
                 console.error(`Error processing user info, post=${postNumber}, user=${userId}:`, error);
-                observer.observe(messageUserDetailsElement);
             }
             const endTime = performance.now();
             const elapsedTime = endTime - startTime;
@@ -281,7 +372,7 @@ document.addEventListener('DOMContentLoaded', async function() {
         }
     }
     
-    const observer = new IntersectionObserver(observeUsers);
+    const observer = new IntersectionObserver(observeUsers, { rootMargin: "100px" });
 
     const userElements = document.querySelectorAll(".message-userDetails");
     userElements.forEach(element => {
@@ -291,6 +382,8 @@ document.addEventListener('DOMContentLoaded', async function() {
     const style = document.createElement("style");
     style.innerHTML = '@media (max-width: 751px) { .message-userTitle.join-date:before {content: ". "} }'
                     + '@media (min-width: 752px) { .message-userTitle.join-date + br {display: none;}  }'
+                    + '@media (max-width: 751px) { .message-userTitle.messages:before {content: ". "} }'
+                    + '@media (min-width: 752px) { .message-userTitle.messages + br {display: none;}  }';
                     + '@media (max-width: 751px) { .message-userTitle.reaction-score:before {content: ". "} }'
                     + '@media (min-width: 752px) { .message-userTitle.reaction-score + br {display: none;}  }';
     document.head.appendChild(style);
