@@ -1,7 +1,7 @@
 // ==UserScript==
 // @name         Show Users Info for voz
 // @namespace    http://tampermonkey.net/
-// @version      0.8.5
+// @version      0.8.6
 // @description  Show information of users on voz.vn
 // @author       nguyenduhn
 // @match        https://*voz.vn/t/*
@@ -132,11 +132,9 @@ document.addEventListener('DOMContentLoaded', async function() {
     async function fetchUserInfoContent(postNumber, userId, messageUserDetailsElement) {
         console.log(`Fetching user info, post=${postNumber}, user=${userId}.`);
 
-        const username = encodeURIComponent(
-            messageUserDetailsElement.querySelector("a.username[data-user-id='" + userId + "']").innerText
-        );
+        const usernameDotUserId = messageUserDetailsElement.querySelector("a.username[data-user-id='" + userId + "']").getAttribute("href"); // "/u/username.userId/"
 
-        const queryUrl = `https://voz.vn/u/${username}.${userId}/?tooltip=true&_xfRequestUri=${REQUEST_URI}&_xfWithData=1&_xfToken=${TOKEN}&_xfResponseType=json`;
+        const queryUrl = `https://voz.vn${usernameDotUserId}?tooltip=true&_xfRequestUri=${REQUEST_URI}&_xfWithData=1&_xfToken=${TOKEN}&_xfResponseType=json`;
 
         const httpRequest = new XMLHttpRequest();
         httpRequest.open("GET", queryUrl);
