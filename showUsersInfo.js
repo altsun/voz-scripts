@@ -1,7 +1,7 @@
 // ==UserScript==
 // @name         Show Users Info for voz
 // @namespace    http://tampermonkey.net/
-// @version      0.9.1
+// @version      0.9.2
 // @description  Show information of users on voz.vn
 // @author       nguyenduhn
 // @match        https://*voz.vn/t/*
@@ -56,9 +56,9 @@ document.addEventListener('DOMContentLoaded', async function() {
     async function processUserInfo(postNumber, userId, messageUserDetailsElement) {
         console.log(`Processing user info, post=${postNumber}, user=${userId}.`);
 
-        let isJoinDateCacheUsed = checkJoinDateCacheUsed(userId);
-        let isMessagesCacheUsed = checkMessagesCacheUsed(postNumber, userId);
-        let isReactionScoreCacheUsed = checkReactionScoreCacheUsed(postNumber, userId);
+        const isJoinDateCacheUsed = checkJoinDateCacheUsed(postNumber, userId);
+        const isMessagesCacheUsed = checkMessagesCacheUsed(postNumber, userId);
+        const isReactionScoreCacheUsed = checkReactionScoreCacheUsed(postNumber, userId);
         let userInfoContent;
         if (!isJoinDateCacheUsed || !isMessagesCacheUsed || !isReactionScoreCacheUsed) {
             try {
@@ -72,7 +72,6 @@ document.addEventListener('DOMContentLoaded', async function() {
         let joinDate;
         if (isJoinDateCacheUsed) {
             joinDate = joinDateCache.get(userId);
-            console.log(`Using cached join date, post=${postNumber}, user=${userId}, cachedData=${joinDate}.`);
         } else {
             joinDate = getJoinDate(postNumber, userId, userInfoContent);
             console.log(`joinDate=${joinDate}, post=${postNumber}, user=${userId}.`);
@@ -264,8 +263,33 @@ document.addEventListener('DOMContentLoaded', async function() {
             cachedData.expiredAt >= Date.now();
     }
 
-    function checkJoinDateCacheUsed(userId) {
-        return IS_CACHE_ENABLED && joinDateCache.has(userId);
+
+    /**
+     * Checks if a given date string is valid.
+     *
+     * @param {string} dateString - The date string to validate.
+     * @return {boolean} Returns true if the date string is valid, false otherwise.
+     */
+    function isValidDateString(dateString) {
+        const parts = dateString.split("/");
+        const day = parseInt(parts[0]);
+        const month = parseInt(parts[1]) - 1; // Subtract 1 because months are zero-based in JavaScript Date objects
+        const year = parseInt(parts[2]);
+        const date = new Date(year, month, day);
+        return (date != "Invalid Date") && !isNaN(date);
+    }
+
+    function checkJoinDateCacheUsed(postNumber, userId) {
+        if (IS_CACHE_ENABLED && joinDateCache.has(userId)) {
+            const joinDate = joinDateCache.get(userId);
+            if (isValidDateString(joinDate)) {
+                console.log(`Using cached join date, post=${postNumber}, user=${userId}, cachedData=${joinDate}.`);
+                return true;
+            }
+            console.log(`Cached joinDate is invalid, removing from cache, post=${postNumber}, user=${userId}.`);
+            return false;
+        }
+        return false;
     }
 
     function checkMessagesCacheUsed(postNumber, userId) {
