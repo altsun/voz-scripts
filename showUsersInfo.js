@@ -1,7 +1,7 @@
 // ==UserScript==
 // @name         Show Users Info for voz
 // @namespace    http://tampermonkey.net/
-// @version      0.9.0
+// @version      0.9.1
 // @description  Show information of users on voz.vn
 // @author       nguyenduhn
 // @match        https://*voz.vn/t/*
@@ -167,7 +167,7 @@ document.addEventListener('DOMContentLoaded', async function() {
      */
     function getJoinDate(postNumber, userId, userInfoContent) {
         console.log(`Getting join date, post=${postNumber}, user=${userId}.`);
-        const matches = userInfoContent.match(/data-date=\"(.*?)\"/);
+        const matches = RegExp(/data-date="(.*?)"/).exec(userInfoContent);
         return new Date(matches[1]).toLocaleDateString("vi-VN");
     }
 
@@ -182,7 +182,7 @@ document.addEventListener('DOMContentLoaded', async function() {
      */
     function getMessages(postNumber, userId, userInfoContent) {
         console.log(`Getting messages, post=${postNumber}, user=${userId}.`);
-        const matches = userInfoContent.match(/<dt>Messages<\/dt>\n\t\t<dd>\n\t\t\t<a.*?>\n\t\t\t\t(.*?)\n\t\t\t<\/a>\n\t\t<\/dd>/);
+        const matches = RegExp(/<dt>Messages<\/dt>\n\t\t<dd>\n\t\t\t<a.*?>\n\t\t\t\t(.*?)\n\t\t\t<\/a>\n\t\t<\/dd>/).exec(userInfoContent);
         return matches[1];
     }
 
@@ -197,7 +197,7 @@ document.addEventListener('DOMContentLoaded', async function() {
      */
     function getReactionScore(postNumber, userId, userInfoContent) {
         console.log(`Getting reaction score, post=${postNumber}, user=${userId}.`);
-        const matches = userInfoContent.match(/<dt>Reaction score<\/dt>\n\t\t<dd>\n\t\t\t(.*?)\n\t\t<\/dd>/);
+        const matches = RegExp(/<dt>Reaction score<\/dt>\n\t\t<dd>\n\t\t\t(.*?)\n\t\t<\/dd>/).exec(userInfoContent);
         return matches[1];
     }
 
