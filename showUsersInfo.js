@@ -1,7 +1,7 @@
 // ==UserScript==
 // @name         Show Users Info for voz
 // @namespace    http://tampermonkey.net/
-// @version      0.8.6
+// @version      0.9.0
 // @description  Show information of users on voz.vn
 // @author       nguyenduhn
 // @match        https://*voz.vn/t/*
@@ -167,8 +167,8 @@ document.addEventListener('DOMContentLoaded', async function() {
      */
     function getJoinDate(postNumber, userId, userInfoContent) {
         console.log(`Getting join date, post=${postNumber}, user=${userId}.`);
-        const matches = userInfoContent.match(/data-time=\"(.*?)\"/);
-        return new Date(Number(matches[1]) * 1000).toLocaleDateString("vi-VN");
+        const matches = userInfoContent.match(/data-date=\"(.*?)\"/);
+        return new Date(matches[1]).toLocaleDateString("vi-VN");
     }
 
 
